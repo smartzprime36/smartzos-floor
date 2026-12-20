@@ -1,0 +1,18 @@
+# SmartzOS default torrc — CLIENT ONLY, as baked.
+#
+# This file deliberately contains NO HiddenService configuration.
+# The door's daemon is born in the build (ruling, Dec 9, 2026,
+# 22:37 ET) with its register EMPTY and the door CLOSED by default.
+# An onion service on a SmartzOS floor is defined, registered, and
+# credentialed BY CEREMONY on the built device — never by a recipe,
+# never in an image. (Restore Drill 5.2: an empty register is a
+# public door by Tor's design; a door that has not been seated by
+# ceremony must not exist at all.)
+#
+# Stage at commit time as: sources/torrc.default beside package.mk.
+
+SocksPort 9050
+ControlPort 9051
+CookieAuthentication 1
+DataDirectory /storage/.cache/tor
+Log notice stderr
