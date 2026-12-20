@@ -22,7 +22,7 @@
 #     download hashed here — both read f0b0bf89…4a607f.
 #   - Still owed at commit time: confirm curl/expat package names
 #     in-tree as spelled below.
-#
+
 PKG_NAME="git"
 PKG_VERSION="2.56.1"
 PKG_SHA256="f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f"
