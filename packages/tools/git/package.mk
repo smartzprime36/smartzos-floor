@@ -38,7 +38,8 @@ PKG_CONFIGURE_OPTS_TARGET="--with-openssl=${SYSROOT_PREFIX}/usr \
                            --with-expat=${SYSROOT_PREFIX}/usr \
                            --without-tcltk \
                            ac_cv_fread_reads_directories=no \
-                           ac_cv_snprintf_returns_bogus=no"
+                           ac_cv_snprintf_returns_bogus=no \
+                           ac_cv_iconv_omits_bom=no"
 
 pre_configure_target() {
   export CFLAGS="${CFLAGS} -I${SYSROOT_PREFIX}/usr/include"
