@@ -77,7 +77,7 @@ jobs:
               bash -c "./scripts/build_distro "; echo $? > docker_exit_code; } | tee output.log | grep -E  --color=never --line-buffered "^GET|^UNPACK|^BUILD|^INSTALL" || true
             exit_code=$(<docker_exit_code)
             exit $exit_code
-          max_attempts: 6
+          max_attempts: 1
           retry_interval: 10
 
       - name: Archive output.logs (${{ inputs.DEVICE }}-aarch64)
@@ -112,7 +112,7 @@ jobs:
               bash -c "./scripts/build_mt modules "; echo $? > docker_exit_code; } | tee output.log | grep -E  --color=never --line-buffered "^GET|^UNPACK|^BUILD|^INSTALL" || true
             exit_code=$(<docker_exit_code)
             exit $exit_code
-          max_attempts: 6
+          max_attempts: 1
           retry_interval: 10
 
       - name: Archive output.logs (${{ inputs.DEVICE }}-modules)
