@@ -17,3 +17,24 @@ if [ "${DISPLAYSERVER}" = "x11" ]; then
 else
   PKG_MESON_OPTS_TARGET="-Dgl_provider=glvnd"
 fi
+
+# House fix (Dec 20, 2026): glu is wanted by 50+ packages, and two builders
+# can reach it in the same moment — its own plan job and a dependent's
+# recursive build (Builds #3-#5 evidence: the second meson setup dies with
+# "Some other Meson process is already using this build directory" and the
+# builder aborts the whole build). Configure once: if the build directory
+# is already configured, there is nothing to redo; if a setup is in flight,
+# wait for it to land instead of colliding with it.
+configure_target() {
+  cd "${PKG_BUILD}/.${TARGET_NAME}"
+  for _glu_try in 1 2 3 4 5 6; do
+    if [ -f meson-private/build.dat ]; then
+      return 0
+    fi
+    if CC="${HOST_CC}" CXX="${HOST_CXX}" meson setup ${TARGET_MESON_OPTS} --cross-file=${MESON_CONF} ${PKG_MESON_OPTS_TARGET} ${PKG_MESON_SCRIPT%/*}; then
+      return 0
+    fi
+    sleep 5
+  done
+  [ -f meson-private/build.dat ]
+}
