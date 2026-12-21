@@ -54,6 +54,16 @@ PKG_CONFIGURE_OPTS_TARGET="--enable-gpl \
                            --with-openssl-dir=${SYSROOT_PREFIX}/usr \
                            --with-zlib-dir=${SYSROOT_PREFIX}/usr"
 
+# House note (Dec 21, 2026): the tree's default optimization flags carry
+# -DNDEBUG (config/optimize), and tor 0.4.9's util_bug.h hard-refuses to
+# build with NDEBUG defined (Build #6 evidence: the aarch64 job's first
+# tor compile). Strip it for this package only; every other package keeps
+# the tree's flags.
+pre_configure_target() {
+  export CFLAGS="${CFLAGS//-DNDEBUG/}"
+  export CXXFLAGS="${CXXFLAGS//-DNDEBUG/}"
+}
+
 makeinstall_target() {
   mkdir -p ${INSTALL}/usr/bin
   cp src/app/tor ${INSTALL}/usr/bin/
