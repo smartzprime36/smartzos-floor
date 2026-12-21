@@ -18,6 +18,17 @@ else
   PKG_MESON_OPTS_TARGET="-Dgl_provider=glvnd"
 fi
 
+# House fix (Dec 21, 2026): serialize glu's whole build. The configure-once
+# guard above stopped the setup collision (Build #7: the second builder
+# waited and passed), but both builders then installed at once and two
+# meson installs stripped the same library in the same moment — "Could
+# not strip file." This lock is held for the rest of the build process;
+# the second builder waits, then finds every phase already done.
+pre_configure_target() {
+  exec 9>"${PKG_BUILD}/.house-glu.lock"
+  flock 9
+}
+
 # House fix (Dec 20, 2026; v2 same day): glu is wanted by 50+ packages, and
 # two builders can reach it in the same moment — its own plan job and a
 # dependent's recursive build (Builds #3-#5 evidence: the second meson
