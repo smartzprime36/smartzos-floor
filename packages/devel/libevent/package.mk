@@ -10,6 +10,15 @@ PKG_URL="https://github.com/libevent/libevent/releases/download/release-${PKG_VE
 PKG_DEPENDS_TARGET="toolchain"
 PKG_LONGDESC="libevent – an event notification library"
 
+# House fix (Dec 22, 2026): build the static library position-independent.
+# This recipe builds libevent STATIC-only, and tor — which links PIE under
+# its hardening — statically pulls libevent.a and dies at link:
+# R_AARCH64_ADR_PREL_PG_HI21 against stderr, "recompile with -fPIC"
+# (Builds #10 and #11 evidence; Build #11 log: tor-resolve and tor-gencert
+# link fine, only the daemon pulls the offending object). The framework's
+# pic flag adds -fPIC -DPIC (config/functions, config/optimize).
+PKG_BUILD_FLAGS="+pic"
+
 PKG_CMAKE_OPTS_TARGET="-DEVENT__LIBRARY_TYPE=STATIC \
                        -DEVENT__DISABLE_DEBUG_MODE=ON \
                        -DEVENT__DISABLE_MM_REPLACEMENT=ON \
