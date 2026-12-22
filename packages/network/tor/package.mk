@@ -54,14 +54,18 @@ PKG_CONFIGURE_OPTS_TARGET="--enable-gpl \
                            --with-openssl-dir=${SYSROOT_PREFIX}/usr \
                            --with-zlib-dir=${SYSROOT_PREFIX}/usr"
 
-                           # House fix (Dec 22, 2026): build only the binaries makeinstall ships.
-                           # Plain `make` also builds tor's noinst test programs, and their link
-                           # dies on the sysroot's non-PIC libevent.a (Build #10 evidence:
-                           # src/test/test-timers, R_AARCH64_ADR_PREL_PG_HI21 against stderr).
-                           # The three targets below are tor 0.4.9.18's bin_PROGRAMS (verified in
-                           # the pinned tarball's src/app + src/tools include.am; tor-gencert is
-                           # the non-NSS branch, which is our configure).
-                           PKG_MAKE_OPTS_TARGET="src/app/tor src/tools/tor-resolve src/tools/tor-gencert"
+# House scoping (Dec 22, 2026): build only the binaries makeinstall ships;
+# plain `make` also builds tor's noinst test programs, which nothing installs.
+# The three targets below are tor 0.4.9.18's bin_PROGRAMS (verified in the
+# pinned tarball's src/app + src/tools include.am; tor-gencert is the
+# non-NSS branch, which is our configure). NOTE: the Build #10 link failure
+# first seen at src/test/test-timers was NOT a test-program problem —
+# Build #11 proved the daemon's own link dies identically. Root cause:
+# tor links PIE and statically pulls libevent.a, whose objects were built
+# without -fPIC (R_AARCH64_ADR_PREL_PG_HI21 against stderr). The cure is
+# libevent's +pic build flag (landed alongside this note); this scoping
+# stays as build economy, not as the cure.
+PKG_MAKE_OPTS_TARGET="src/app/tor src/tools/tor-resolve src/tools/tor-gencert"
 
 # House note (Dec 21, 2026): the tree's default optimization flags carry
 # -DNDEBUG (config/optimize), and tor 0.4.9's util_bug.h hard-refuses to
