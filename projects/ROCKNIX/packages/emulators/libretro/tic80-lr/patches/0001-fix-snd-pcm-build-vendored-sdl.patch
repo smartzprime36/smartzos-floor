@@ -1,0 +1,9 @@
+--- a/vendor/sdl2/src/audio/alsa/SDL_alsa_audio.c
++++ b/vendor/sdl2/src/audio/alsa/SDL_alsa_audio.c
+@@ -88,7 +88,7 @@
+ static int (*ALSA_snd_pcm_info_get_card)(const snd_pcm_info_t *);
+ static int (*ALSA_snd_card_get_name)(int, char **);
+ static int (*ALSA_snd_pcm_info_malloc)(snd_pcm_info_t **);
+-static int (*ALSA_snd_pcm_info_free)(snd_pcm_info_t *);
++static void (*ALSA_snd_pcm_info_free)(snd_pcm_info_t *);
+ #ifdef SND_CHMAP_API_VERSION
