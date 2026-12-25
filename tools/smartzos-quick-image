@@ -69,6 +69,18 @@ def git(repo, *a):
     return run("git", "-c", "safe.directory=*", "-C", repo, *a)
 
 
+def only_version(repo, old, new, path):
+    """True if one of our own package.mk files changed nothing but its version line."""
+    if path not in [PK + "tools/%s/package.mk" % t for t in TOOLS]:
+        return False
+    try:
+        x, y = ([l for l in git(repo, "show", "%s:%s" % (c, path)).splitlines() if not l.startswith(b"PKG_VERSION=")]
+                for c in (old, new))
+    except subprocess.CalledProcessError:
+        return False
+    return x == y
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--base", required=True)
@@ -89,7 +101,7 @@ def main():
         t = target(path)
         if t:
             put.append((status, path) + t)
-        elif not path.startswith(IGNORED):
+        elif not path.startswith(IGNORED) and not only_version(a.repo, old, new, path):
             left.append(path)
     if left and not a.allow_missing:
         sys.exit("These changes need a full build:\n  " + "\n  ".join(left))
