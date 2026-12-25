@@ -3,6 +3,7 @@
 
 PKG_NAME="dejavu"
 PKG_VERSION="2.37"
+PKG_SHA256="fa9ca4d13871dd122f61258a80d01751d603b4d3ee14095d65453b4e846e17d7"
 PKG_LICENSE="Bitstream"
 PKG_SITE="https://sourceforge.net/projects/dejavu/files/dejavu/${PKG_VERSION}"
 PKG_URL="${PKG_SITE}/${PKG_NAME}-fonts-ttf-${PKG_VERSION}.tar.bz2"
@@ -12,5 +13,9 @@ PKG_TOOLCHAIN="manual"
 
 makeinstall_target() {
   mkdir -p ${INSTALL}/usr/share/fonts/truetype/dejavu/
-  cp -rf ${PKG_BUILD}/ttf/DejaVuSansCondensed.ttf ${INSTALL}/usr/share/fonts/truetype/dejavu/
+  # Tunnel City's screen scripts read these files by name.
+  cp -rf ${PKG_BUILD}/ttf/*.ttf ${INSTALL}/usr/share/fonts/truetype/dejavu/
+  # The text viewer takes the first font it finds, and it looks one folder up
+  # first. This keeps it on the font it has always used.
+  ln -sf dejavu/DejaVuSansCondensed.ttf ${INSTALL}/usr/share/fonts/truetype/DejaVuSansCondensed.ttf
 }
