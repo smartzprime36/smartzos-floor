@@ -16,6 +16,11 @@
 # Name of the Distro to build (full name, without special characters)
   DISTRONAME="SmartzOS"
 
+# Start of the built file names only. The upload steps in .github/workflows still look for
+# AURKNIX-*. Delete this line in the same change that updates those steps. The system inside is
+# SmartzOS either way, and only takes SmartzOS-* update files.
+  IMAGE_FILE_LABEL="AURKNIX"
+
 # Name of the OS to build (full name, lower case, without special characters)
   OSNAME="rocknix"
 
