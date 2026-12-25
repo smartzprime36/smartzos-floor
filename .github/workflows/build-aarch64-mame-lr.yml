@@ -85,6 +85,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: output.logs (${{ inputs.DEVICE }}-aarch64-mame-lr)
           path: |
             output.log
@@ -124,6 +125,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: mame-lr (${{ inputs.DEVICE }})
           path: build.mame-lr.tar.zst
           compression-level: 0
