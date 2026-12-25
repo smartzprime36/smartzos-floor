@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Make a TEST image in minutes by putting small committed changes on a finished build.
+
+usage: sudo smartzos-quick-image --base BUILT.img[.gz] --from BASE_COMMIT --to NEW_COMMIT --out NEW.img
+
+A full build takes about nine hours. This takes a finished image, swaps in the files that changed
+between the commit it was built from and the new commit, and packs it again.
+
+It only handles files that are copied into the system as they are (scripts, pictures, services).
+If any other file changed, it stops and lists them, because those need a full build. --allow-missing
+goes on anyway and names them in the receipt.
+
+It checks that each replaced file in the base matches BASE_COMMIT, so a wrong base stops it.
+The result is for test cards. A release still comes from a full build.
+"""
+import argparse
+import gzip
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+PK = "projects/ROCKNIX/packages/"
+TOOLS = ("smartzos-city", "smartzos-notice")
+OFFSET = 32768 * 512
+# Changes that never reach the system image.
+IGNORED = ("documentation/", "bridge/", ".github/", "tools/", "README")
+
+
+def target(path):
+    """Where scripts/install and the package.mk files put this file, as (path, mode), or None."""
+    for t in TOOLS:
+        r = PK + "tools/" + t + "/"
+        if not path.startswith(r):
+            continue
+        q = path[len(r):]
+        if q.startswith("system.d/"):
+            return "usr/lib/systemd/system/" + q[9:], None
+        if q.startswith("autostart/"):
+            return "usr/lib/autostart/common/" + q[10:], 0o755
+        if q.startswith("profile.d/"):
+            return "etc/profile.d/" + q[10:], None
+        if q.startswith("sources/"):
+            return "usr/lib/smartzos/" + q[8:], 0o755 if q.startswith("sources/bin/") else 0o644
+    r = PK + "virtual/emulators/sources/MOD_TOOLS/"
+    if path.startswith(r + "offline-update/"):
+        return "usr/share/misc/offline-update/" + path[len(r) + 15:], None
+    if path == r + "Offline Upgrade.sh":
+        return "usr/config/modules/MOD_TOOLS/Offline Upgrade.sh", 0o755
+    return None
+
+
+def run(*a, **k):
+    return subprocess.run(a, check=True, stdout=subprocess.PIPE, **k).stdout
+
+
+def sha(path, algo="sha256"):
+    h = hashlib.new(algo)
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 22), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def git(repo, *a):
+    return run("git", "-c", "safe.directory=*", "-C", repo, *a)
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--base", required=True)
+    p.add_argument("--from", dest="old", required=True)
+    p.add_argument("--to", dest="new", required=True)
+    p.add_argument("--out", required=True)
+    p.add_argument("--repo", default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    p.add_argument("--allow-missing", action="store_true")
+    a = p.parse_args()
+    if os.geteuid():
+        sys.exit("Run it with sudo, so file owners inside the image stay right.")
+    if os.path.exists(a.out):
+        sys.exit("%s already exists." % a.out)
+    old, new = (git(a.repo, "rev-parse", c + "^{commit}").decode().strip() for c in (a.old, a.new))
+    raw = git(a.repo, "diff", "--no-renames", "--name-status", "-z", old, new).decode().split("\0")[:-1]
+    put, left = [], []
+    for status, path in zip(raw[::2], raw[1::2]):
+        t = target(path)
+        if t:
+            put.append((status, path) + t)
+        elif not path.startswith(IGNORED):
+            left.append(path)
+    if left and not a.allow_missing:
+        sys.exit("These changes need a full build:\n  " + "\n  ".join(left))
+    if not put:
+        sys.exit("Nothing between those commits can be swapped in.")
+
+    tmp = tempfile.mkdtemp(prefix="quick-image-", dir=os.path.dirname(os.path.abspath(a.out)))
+    try:
+        base_sha = sha(a.base)
+        img = tmp + "/new.img"
+        with (gzip.open if a.base.endswith(".gz") else open)(a.base, "rb") as i, open(img, "wb") as o:
+            shutil.copyfileobj(i, o, 1 << 22)
+        fat = "%s@@%d" % (img, OFFSET)
+        run("mcopy", "-n", "-i", fat, "::/SYSTEM", tmp + "/SYSTEM")
+        run("mcopy", "-n", "-i", fat, "::/SYSTEM.md5", tmp + "/SYSTEM.md5")
+        with open(tmp + "/SYSTEM.md5") as f:
+            if f.read().split()[0] != sha(tmp + "/SYSTEM", "md5"):
+                sys.exit("The base image's system file doesn't match its own checksum.")
+        root = tmp + "/root"
+        run("unsquashfs", "-no-progress", "-d", root, tmp + "/SYSTEM")
+        os.remove(tmp + "/SYSTEM")
+        files = []
+        for status, path, dest, mode in put:
+            full = os.path.join(root, dest)
+            if status != "A":
+                if not os.path.isfile(full) or open(full, "rb").read() != git(a.repo, "show", "%s:%s" % (old, path)):
+                    sys.exit("The base image wasn't built from %s: %s differs." % (old, dest))
+            elif os.path.lexists(full):
+                sys.exit("%s is new in git but already in the base image." % dest)
+            if status == "D":
+                os.remove(full)
+                files.append({"path": dest, "sha256": None})
+                continue
+            os.makedirs(os.path.dirname(full), exist_ok=True)
+            data = git(a.repo, "show", "%s:%s" % (new, path))
+            with open(full, "wb") as f:
+                f.write(data)
+            exe = git(a.repo, "ls-tree", new, "--", path).split()[0] == b"100755"
+            os.chmod(full, mode or (0o755 if exe else 0o644))
+            files.append({"path": dest, "sha256": hashlib.sha256(data).hexdigest()})
+        note = {"kind": "SmartzOS TEST image", "base_image_sha256": base_sha, "base_commit": old,
+                "commit": new, "files": files, "not_included": left}
+        with open(root + "/usr/lib/smartzos-test-image.json", "w") as f:
+            json.dump(note, f, indent=1)
+        run("mksquashfs", root, tmp + "/SYSTEM", "-noappend", "-no-progress", "-comp", "lzo",
+            "-Xcompression-level", "9", "-b", "524288")
+        with open(tmp + "/SYSTEM.md5", "w") as f:
+            f.write("%s  target/SYSTEM\n" % sha(tmp + "/SYSTEM", "md5"))
+        run("mdel", "-i", fat, "::/SYSTEM", "::/SYSTEM.md5")
+        run("mcopy", "-i", fat, tmp + "/SYSTEM", tmp + "/SYSTEM.md5", "::/")
+        # Read it back from the finished image, not from the working files.
+        run("mcopy", "-n", "-i", fat, "::/SYSTEM", tmp + "/back")
+        if sha(tmp + "/back") != sha(tmp + "/SYSTEM"):
+            sys.exit("The system file didn't read back the same.")
+        for e in files:
+            if e["sha256"] and hashlib.sha256(run("unsquashfs", "-cat", tmp + "/back", e["path"])).hexdigest() != e["sha256"]:
+                sys.exit("%s didn't read back the same." % e["path"])
+        note["image"], note["image_sha256"] = os.path.basename(a.out), sha(img)
+        os.rename(img, a.out)
+        with open(a.out + ".json", "w") as f:
+            json.dump(note, f, indent=1)
+        print(json.dumps(note, indent=1))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()
