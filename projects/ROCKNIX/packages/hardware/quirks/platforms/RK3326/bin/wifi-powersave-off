@@ -1,0 +1,33 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# RK3326: keep nl80211 power-save off for the WiFi driver the board DTB brings up.
+# On the R36 Ultra X that driver is RK915. Use iw; do not use an RK912-only control.
+
+apply_one() {
+  _iface="$1"
+  [ -n "${_iface}" ] || return 0
+  [ -d "/sys/class/net/${_iface}" ] || return 0
+  if command -v iw >/dev/null 2>&1; then
+    iw dev "${_iface}" set power_save off >/dev/null 2>&1 || true
+  fi
+}
+
+apply_all() {
+  for _path in /sys/class/net/wlan*; do
+    [ -e "${_path}" ] || continue
+    apply_one "$(basename "${_path}")"
+  done
+}
+
+if [ "$1" = "--watch" ]; then
+  while true; do
+    apply_all
+    sleep 5
+  done
+fi
+
+if [ -n "$1" ] && [ "$1" != "--all" ]; then
+  apply_one "$1"
+else
+  apply_all
+fi

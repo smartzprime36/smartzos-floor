@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0
+# Re-apply WiFi power-save off after resume. RK915 uses nl80211/iw.
+
+/usr/lib/autostart/quirks/platforms/RK3326/bin/wifi-powersave-off --all
