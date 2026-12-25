@@ -846,7 +846,7 @@ resolve_update_redirect() {
   return 0
 }
 
-# Match OTA package AURKNIX-{HW_DEVICE}.{HW_ARCH}-{DATE}.tar (same as rocknix-update).
+# Match OTA package SmartzOS-{HW_DEVICE}.{HW_ARCH}-{DATE}.tar (same as rocknix-update).
 load_hw_identity() {
   if [ -f /sysroot/etc/os-release ]; then
     . /sysroot/etc/os-release

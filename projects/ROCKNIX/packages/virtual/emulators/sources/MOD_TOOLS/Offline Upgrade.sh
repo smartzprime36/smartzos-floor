@@ -15,7 +15,7 @@ ASSET_DIR="/usr/share/misc/offline-update"
 UPDATE_MARKER_DIR="/storage/.update"
 UPDATE_ROMS_DIR="/storage/roms/.update"
 REDIRECT_FILE="${UPDATE_MARKER_DIR}/redirect_part"
-DISTRO_PREFIX="AURKNIX"
+DISTRO_PREFIX="SmartzOS"
 
 show_image() {
   local img="${1}"
@@ -115,7 +115,7 @@ prepare_redirect() {
   return 0
 }
 
-echo "=== AURKNIX Offline Upgrade ==="
+echo "=== SmartzOS Offline Upgrade ==="
 
 show_image "preparing-upgrade.png"
 

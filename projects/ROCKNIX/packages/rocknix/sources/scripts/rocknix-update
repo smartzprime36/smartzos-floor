@@ -4,15 +4,23 @@
 
 . /etc/profile
 
-DISTRO_PREFIX="AURKNIX"
-GITHUB_ORG="${GIT_ORGANIZATION:-AveyondFly}"
-GITHUB_REPO_NAME="${GIT_REPO:-distribution_rocknix}"
+DISTRO_PREFIX="SmartzOS"
+
+# The update source comes only from this image's own /etc/os-release. No
+# fallback to another project: a floor that cannot name its source must
+# refuse to update rather than install someone else's system.
+if [ -z "${GIT_ORGANIZATION}" ] || [ -z "${GIT_REPO}" ]; then
+  echo "Update source missing from /etc/os-release. Refusing to update." >&2
+  exit 1
+fi
+GITHUB_ORG="${GIT_ORGANIZATION}"
+GITHUB_REPO_NAME="${GIT_REPO}"
 GITHUB_REPO="${GITHUB_ORG}/${GITHUB_REPO_NAME}"
 GITHUB_API="https://api.github.com/repos/${GITHUB_REPO}"
 
 FORCE="$(get_setting updates.force)"
 
-# OTA package: AURKNIX-{SOC}.{ARCH}-{DATE}.tar (same for RK3326 / RK3566 platforms)
+# OTA package: SmartzOS-{SOC}.{ARCH}-{DATE}.tar (same for RK3326 / RK3566 platforms)
 update_package_name() {
   printf '%s-%s.%s-%s.tar' "${DISTRO_PREFIX}" "${HW_DEVICE}" "${HW_ARCH}" "$1"
 }
