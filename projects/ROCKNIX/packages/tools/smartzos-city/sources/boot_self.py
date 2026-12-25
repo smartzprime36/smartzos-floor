@@ -117,9 +117,9 @@ def main(argv):
         held = prev.get("reason") or "the last city start did not reach the screen"
         if prev.get("state") == "starting":
             held = "the last city start never got the city on screen (it froze, or the power was cut)"
-    if held and prev != "unreadable" and cm.retry_asked(flash, mark):
+    if held and prev != "unreadable" and cm.retry_asked(flash, prev):
         held = None
-    elif held and prev == "unreadable" and os.path.exists(os.path.join(flash, "smartzos-city-retry")): 
+    elif held and prev == "unreadable" and cm.retry_stamp(flash):
         held = None
     if held:
         try:
@@ -144,7 +144,7 @@ def main(argv):
         os._exit(1)
     signal.signal(signal.SIGTERM, on_term)
     # Flushed to the card before anything else runs, so a freeze or power cut leaves a trace.
-    cm.write(mark, "starting", kit, "the city start began")
+    cm.write(mark, "starting", kit, "the city start began", cm.retry_stamp(flash))
     try:
         problem = self_check(seat)
     except (OSError, ValueError, KeyError, TypeError) as e:

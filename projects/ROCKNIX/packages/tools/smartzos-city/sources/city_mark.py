@@ -45,12 +45,18 @@ def read(path):
         return "unreadable"
 
 
-def write(path, state, kit, reason):
-    """Write the mark so that a power cut right after leaves either the old mark or the new one."""
+def write(path, state, kit, reason, retry=None):
+    """Write the mark so that a power cut right after leaves either the old mark or the new one.
+
+    retry is the stamp of the retry file already used up. If not given, the old mark's is kept.
+    """
+    if retry is None:
+        old = read(path)
+        retry = old.get("retry", "") if isinstance(old, dict) else ""
     d = os.path.dirname(os.path.abspath(path))
     os.makedirs(d, exist_ok=True)
     tmp = path + ".tmp"
-    data = json.dumps({"state": state, "kit": kit, "boot_id": boot_id(), "reason": reason}) + "\n"
+    data = json.dumps({"state": state, "kit": kit, "boot_id": boot_id(), "reason": reason, "retry": retry}) + "\n"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
     try:
         os.write(fd, data.encode("utf-8"))
@@ -65,14 +71,20 @@ def write(path, state, kit, reason):
         os.close(dfd)
 
 
-def retry_asked(flash, mark_path):
-    """True if an empty file smartzos-city-retry is on BOOT and is newer than the mark.
-
-    The file is left in place (BOOT may be read-only). Because a new start rewrites the mark,
-    the same retry file counts only once.
-    """
+def retry_stamp(flash):
+    """The time stamp of an empty file smartzos-city-retry on BOOT, or "" if there is none."""
     try:
-        r = os.stat(os.path.join(flash, "smartzos-city-retry")).st_mtime_ns
-        return r > os.stat(mark_path).st_mtime_ns
+        return str(os.stat(os.path.join(flash, "smartzos-city-retry")).st_mtime_ns)
     except OSError:
-        return False
+        return ""
+
+
+def retry_asked(flash, mark):
+    """True if smartzos-city-retry is on BOOT and is not the one an earlier start already used.
+
+    The file is left in place (BOOT may be read-only), so each start records its stamp.
+    Stamps are only compared with each other, never with the clock: a computer writes local time
+    on a FAT card, which can read as hours old here.
+    """
+    stamp = retry_stamp(flash)
+    return bool(stamp) and stamp != mark.get("retry", "")

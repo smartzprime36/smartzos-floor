@@ -2,7 +2,7 @@
 # Copyright (C) 2026 SmartzOS (https://github.com/smartzprime36/smartzos-floor)
 
 PKG_NAME="smartzos-city"
-PKG_VERSION="0.4"
+PKG_VERSION="0.4.1"
 PKG_LICENSE="GPL-2.0-or-later"
 PKG_SITE=""
 PKG_URL=""
