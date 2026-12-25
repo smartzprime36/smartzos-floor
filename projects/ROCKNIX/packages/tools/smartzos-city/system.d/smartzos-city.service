@@ -1,0 +1,21 @@
+[Unit]
+Description=Tunnel City
+# If the self-check fails or times out, this does not run.
+Requires=smartzos-self.service
+After=smartzos-self.service rocknix-automount.service
+ConditionPathExists=!/storage/.please_resize_me
+ConditionPathExists=!/flash/smartzos-city-off
+ConditionPathExists=/storage/smartzos/seat.json
+
+[Service]
+# oneshot on purpose: the start job lasts as long as the city, so the menu waits its turn.
+Type=oneshot
+Environment=HOME=/storage
+Environment=PATH=/usr/lib/smartzos/bin:/usr/bin:/usr/sbin:/bin:/sbin
+Environment=MC_FONT_DIR=/roms/ports/movingcity/fonts
+Environment=FONTCONFIG_FILE=/usr/lib/smartzos/fonts.conf
+WorkingDirectory=/storage
+ExecStart=/bin/bash /roms/ports/MovingCity.sh
+TimeoutStartSec=infinity
+TimeoutStopSec=20
+KillMode=control-group

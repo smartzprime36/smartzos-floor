@@ -1,0 +1,18 @@
+[Unit]
+Description=SmartzOS self-check and boot record
+After=rocknix-automount.service
+# Never during the first-boot storage resize.
+ConditionPathExists=!/storage/.please_resize_me
+# Way out: put an empty file with this name on the BOOT partition from any computer.
+ConditionPathExists=!/flash/smartzos-city-off
+# No kit on this card: skip quietly and go straight to the menu.
+ConditionPathExists=/storage/smartzos/seat.json
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=HOME=/storage
+ExecStart=/usr/bin/python3 -B /usr/lib/smartzos/boot_self.py /storage/smartzos/seat.json
+# A stuck check is stopped here, so the menu still comes up.
+TimeoutStartSec=90
+KillMode=control-group

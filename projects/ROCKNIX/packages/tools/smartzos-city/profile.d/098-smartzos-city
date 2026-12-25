@@ -1,0 +1,10 @@
+# Gives Tunnel City its fonts and player fix when it is opened from the games menu.
+# runemu.sh sources this through /etc/profile with the game's path as $1. Every other game is untouched.
+# The name must sort after 098-busybox, which resets PATH.
+case "${1:-}" in
+  */ports/MovingCity.sh)
+    export MC_FONT_DIR=/roms/ports/movingcity/fonts
+    export FONTCONFIG_FILE=/usr/lib/smartzos/fonts.conf
+    export PATH="/usr/lib/smartzos/bin:$PATH"
+    ;;
+esac

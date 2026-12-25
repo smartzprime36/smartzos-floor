@@ -29,7 +29,7 @@ PKG_SOUND="espeak libao"
 
 PKG_SYNC="synctools"
 
-PKG_TOOLS="patchelf i2c-tools evtest evsieve"
+PKG_TOOLS="patchelf i2c-tools evtest evsieve smartzos-city"
 
 PKG_DEBUG="debug"
 

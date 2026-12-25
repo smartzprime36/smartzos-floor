@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Runs before the city, with no screen. Records the boot and decides if the city may start.
+
+usage: boot_self.py SEAT.json     exit 0 = city may start, 1 = city stays closed
+
+SEAT.json is written by the installer:
+  {"image_sha256": ..., "floor": ..., "kit_root": ..., "manifest": ..., "manifest_sha256": ...,
+   "record_dir": ..., "need_files": [...], "need_programs": [...], "pad_name": ...}
+manifest is the kit's manifest.json: {"files": [{"path": ..., "sha256": ...}, ...]}
+"""
+import hashlib
+import json
+import os
+import shutil
+import sys
+
+import first_stone as fs
+
+SYS = os.environ.get("SMARTZOS_TEST_SYS", "/sys")
+HERE = os.path.dirname(os.path.abspath(__file__))
+PATH = os.path.join(HERE, "bin") + ":/usr/bin:/usr/sbin:/bin:/sbin"
+
+
+def sha(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def safe(root, rel):
+    p = os.path.realpath(os.path.join(root, rel))
+    if os.path.isabs(rel) or not p.startswith(os.path.realpath(root) + os.sep):
+        raise ValueError("manifest path leaves the kit: %s" % rel)
+    return p
+
+
+def self_check(seat):
+    """Return the first problem in plain words, or None."""
+    if sha(seat["manifest"]) != seat["manifest_sha256"]:
+        return "the kit's file list was changed"
+    with open(seat["manifest"], encoding="utf-8") as f:
+        files = json.load(f)["files"]
+    if not files:
+        return "the kit's file list is empty"
+    for e in files:
+        p = safe(seat["kit_root"], e["path"])
+        if not os.path.isfile(p):
+            return "a city file is missing: %s" % e["path"]
+        if sha(p) != e["sha256"]:
+            return "a city file was changed: %s" % e["path"]
+    for p in seat["need_files"]:
+        if not os.path.isfile(p):
+            return "a needed file is missing: %s" % p
+    for name in seat["need_programs"]:
+        if not shutil.which(name, path=PATH):
+            return "a needed program is missing: %s" % name
+    return None
+
+
+def text(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read().strip()
+    except OSError:
+        return None
+
+
+def names(path):
+    try:
+        return sorted(os.listdir(path))
+    except OSError:
+        return []
+
+
+def location():
+    up = [n for n in names(SYS + "/class/net") if n != "lo" and text("%s/class/net/%s/operstate" % (SYS, n)) == "up"]
+    return ("ok" if up else "absent"), {"roads": ",".join(up) or "none"}
+
+
+def environment(seat):
+    screens = [n for n in names(SYS + "/class/drm") if text("%s/class/drm/%s/status" % (SYS, n)) == "connected"]
+    pads = [text("%s/class/input/%s/device/name" % (SYS, n)) for n in names(SYS + "/class/input") if n.startswith("event")]
+    pad = seat["pad_name"] in pads
+    batt = next((v for n in names(SYS + "/class/power_supply")
+                 for v in [text("%s/class/power_supply/%s/capacity" % (SYS, n))] if v), None)
+    st = os.statvfs(seat["kit_root"])
+    facts = {"screen": ",".join(screens) or "none", "pad": "found" if pad else "missing",
+             "battery_percent": batt or "unknown", "free_mb": str(st.f_bavail * st.f_frsize // 2**20)}
+    return ("ok" if screens and pad else "fail"), facts
+
+
+def main(argv):
+    try:
+        with open(argv[1], encoding="utf-8") as f:
+            seat = json.load(f)
+        d = seat["record_dir"]
+        fs.begin(d, seat["image_sha256"], seat["floor"], seat["manifest_sha256"])
+    except (IndexError, OSError, ValueError, KeyError, TypeError, fs.Refused) as e:
+        print("The city is closed: the boot record could not begin (%s)." % e, file=sys.stderr)
+        return 1
+    try:
+        problem = self_check(seat)
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        problem = "the check could not finish: %s" % e
+    try:
+        if problem:
+            fs.act(d, "self", "fail", {"problem": problem})
+            print("The city is closed: %s. Your games still work. Reinstall the city kit to fix it." % problem,
+                  file=sys.stderr)
+            return 1
+        fs.act(d, "self", "ok", {})
+        s, facts = location()
+        fs.act(d, "location", s, facts)
+        s, facts = environment(seat)
+        fs.act(d, "environment", s, facts)
+        # Nothing on this floor answers as the local mind yet, so this is absent, never "ok".
+        fs.act(d, "thoughts", "absent", {"mind": "not asked"})
+        if s == "fail":
+            print("The city is closed: screen %(screen)s, pad %(pad)s. Your games still work." % facts, file=sys.stderr)
+            return 1
+    except (OSError, KeyError, fs.Refused) as e:
+        print("The city is closed: the boot record could not be written (%s)." % e, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

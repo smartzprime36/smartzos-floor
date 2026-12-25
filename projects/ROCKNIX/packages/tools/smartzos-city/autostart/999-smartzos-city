@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs after the other startup scripts and before the menu is started. Queues the city.
+systemctl start --no-block smartzos-city.service
+exit 0

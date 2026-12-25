@@ -1,0 +1,47 @@
+#!/usr/bin/python3
+"""The city starts mpv with --input-file=FIFO. mpv 0.33 and later no longer have that option.
+
+This swaps it for --input-ipc-client and copies each line from the FIFO to mpv.
+The process id the city holds is still mpv's own.
+"""
+import os
+import select
+import socket
+import sys
+
+REAL = os.environ.get("SMARTZOS_REAL_MPV", "/usr/bin/mpv")
+
+
+def forward(fifo, sock):
+    f = os.open(fifo, os.O_RDWR | os.O_NONBLOCK)  # RDWR: stays open when a writer leaves
+    while True:
+        ready, _, _ = select.select([f, sock], [], [])
+        if sock in ready and not sock.recv(65536):
+            return  # mpv closed
+        if f in ready:
+            sock.sendall(os.read(f, 65536))
+
+
+def main():
+    args, fifo = [], None
+    for a in sys.argv[1:]:
+        if a.startswith("--input-file="):
+            fifo = a.split("=", 1)[1]
+        else:
+            args.append(a)
+    if fifo:
+        ours, mpvs = socket.socketpair()
+        if os.fork() == 0:
+            mpvs.close()
+            try:
+                forward(fifo, ours)
+            except OSError:
+                pass
+            os._exit(0)
+        ours.close()
+        os.set_inheritable(mpvs.fileno(), True)
+        args.insert(0, "--input-ipc-client=fd://%d" % mpvs.fileno())
+    os.execv(REAL, ["mpv"] + args)
+
+
+main()
