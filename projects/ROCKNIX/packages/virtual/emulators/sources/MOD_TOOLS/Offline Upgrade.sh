@@ -31,8 +31,11 @@ stop_mpv() {
   killall -9 mpv 2>/dev/null || true
 }
 
+# $1: which picture fits. Anything else, or a missing picture, gets the general one.
 show_failure() {
-  show_image "deploy-failed.png"
+  local img="update-failed-${1:-}.png"
+  [ -f "${ASSET_DIR}/${img}" ] || img="deploy-failed.png"
+  show_image "${img}"
   sleep 5
   stop_mpv
 }
@@ -56,7 +59,7 @@ find_update_tar() {
     echo "Error: no OTA package matching ${pkg_prefix}*.tar in ${UPDATE_ROMS_DIR}" >&2
     echo "Available packages:" >&2
     ls -1 "${UPDATE_ROMS_DIR}"/*.tar 2>/dev/null | sed 's/^/  /' >&2 || true
-    return 1
+    return 2
   fi
 
   printf '%s\n' "${tar}"
@@ -80,7 +83,7 @@ prepare_redirect() {
 
   if ! mountpoint -q /storage/roms 2>/dev/null; then
     echo "Error: /storage/roms is not mounted."
-    return 1
+    return 2
   fi
 
   roms_dev=$(block_device_for_path "/storage/roms")
@@ -95,18 +98,20 @@ prepare_redirect() {
     *)
       echo "Error: /storage/roms is not backed by a block device (${roms_dev})."
       echo "Use an external SD card partition or free space on /storage/.update instead."
-      return 1
+      return 2
       ;;
   esac
 
   if [ "${roms_dev}" = "${storage_dev}" ]; then
     echo "Error: /storage/roms uses the same partition as /storage."
     echo "Place the update package in ${UPDATE_MARKER_DIR} instead, or use external storage."
-    return 1
+    return 2
   fi
 
-  mkdir -p "${UPDATE_MARKER_DIR}" "${UPDATE_ROMS_DIR}"
-  echo "${roms_dev}" > "${REDIRECT_FILE}"
+  if ! mkdir -p "${UPDATE_MARKER_DIR}" || ! echo "${roms_dev}" > "${REDIRECT_FILE}"; then
+    echo "Error: could not write ${REDIRECT_FILE}."
+    return 1
+  fi
   sync
 
   echo "Update package: ${update_tar}"
@@ -119,23 +124,25 @@ echo "=== SmartzOS Offline Upgrade ==="
 
 show_image "preparing-upgrade.png"
 
+# The steps return 2 when the matching picture fits, and 1 for anything else.
 update_tar=$(find_update_tar) || {
-  show_failure
+  [ $? -eq 2 ] && show_failure missing || show_failure
   exit 1
 }
 
 if ! verify_checksum "${update_tar}"; then
   echo "Error: checksum verification failed for ${update_tar}"
   rm -f "${REDIRECT_FILE}"
-  show_failure
+  show_failure damaged
   exit 1
 fi
 
-if ! prepare_redirect "${update_tar}"; then
+prepare_redirect "${update_tar}" || {
+  failed=$?
   rm -f "${REDIRECT_FILE}"
-  show_failure
+  [ "${failed}" -eq 2 ] && show_failure storage || show_failure
   exit 1
-fi
+}
 
 echo "============================================="
 echo "Offline upgrade is ready."
