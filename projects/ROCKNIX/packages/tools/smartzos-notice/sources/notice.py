@@ -12,6 +12,7 @@ import json
 import os
 import select
 import struct
+import subprocess
 import sys
 import time
 
@@ -42,11 +43,24 @@ def reason(seat_path, result):
     if bad["act"] == "environment":
         return "closed-controls" if bad["facts"].get("pad") == "missing" else "closed-unfinished"
     problem = bad["facts"].get("problem", "")
+    if problem.startswith("held closed: the record"):
+        return "held-record"
+    if problem.startswith("held closed:"):
+        return "held-start"
     if problem.startswith("a needed program is missing"):
         return "not-ready"
     if problem.startswith("the check could not finish"):
         return "closed-unfinished"
     return "closed-file"
+
+
+def turning_off():
+    """True while the handheld shuts down or restarts. A stopped check is not a fault then."""
+    try:
+        out = subprocess.run(["systemctl", "is-system-running"], capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return out.strip() == "stopping"
 
 
 def battery_low():
@@ -132,6 +146,8 @@ def main(argv):
             if battery_low():
                 show("low-battery", 6)
         elif argv[1:2] == ["closed"] and len(argv) == 3:
+            if turning_off():
+                return 0
             show(reason(argv[2], os.environ.get("SERVICE_RESULT", "")), 12)
         else:
             print(__doc__, file=sys.stderr)
