@@ -1,0 +1,503 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SmartzOS theme for EmulationStation. Original art drawn from code. -->
+<theme>
+  <formatVersion>7</formatVersion>
+  <defaultView>basic</defaultView>
+
+  <!-- ======================= SYSTEM VIEW ======================= -->
+  <view name="system">
+    <image name="background" extra="true">
+      <path>./art/background.png</path>
+      <pos>0 0</pos>
+      <size>1 1</size>
+      <zIndex>0</zIndex>
+    </image>
+
+    <image name="wordmark" extra="true">
+      <path>./art/wordmark.png</path>
+      <pos>0.0625 0.075</pos>
+      <origin>0 0</origin>
+      <maxSize>0.36 0.07</maxSize>
+      <zIndex>10</zIndex>
+    </image>
+
+    <image name="rule" extra="true">
+      <path>./art/rule.png</path>
+      <pos>0.064 0.178</pos>
+      <origin>0 0</origin>
+      <size>0.30 0.018</size>
+      <zIndex>10</zIndex>
+    </image>
+
+    <image name="diamond" extra="true">
+      <path>./art/diamond.png</path>
+      <pos>0.835 0.55</pos>
+      <origin>0.5 0.5</origin>
+      <maxSize>0.30 0.44</maxSize>
+      <zIndex>5</zIndex>
+    </image>
+
+    <textlist name="textlist">
+      <pos>0.05 0.225</pos>
+      <size>0.60 0.665</size>
+      <lines>7</lines>
+      <selectorColor>00000000</selectorColor>
+      <primaryColor>ded5c6</primaryColor>
+      <secondaryColor>ded5c6</secondaryColor>
+      <selectedColor>001a24</selectedColor>
+      <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+      <fontSize>0.062</fontSize>
+      <zIndex>20</zIndex>
+
+      <itemTemplate>
+        <ninepatch name="shadow">
+          <path>./art/row-shadow.png</path>
+          <cornerSize>40 40</cornerSize>
+          <pos>0.012 0.10</pos>
+          <size>1 0.82</size>
+        </ninepatch>
+        <ninepatch name="row">
+          <path>./art/row.png</path>
+          <cornerSize>40 40</cornerSize>
+          <pos>0 0.05</pos>
+          <size>1 0.82</size>
+        </ninepatch>
+        <ninepatch name="rowSelected">
+          <path>./art/row-selected.png</path>
+          <cornerSize>40 40</cornerSize>
+          <pos>0 0.05</pos>
+          <size>1 0.82</size>
+          <opacity>0</opacity>
+          <storyboard event="activate">
+            <animation property="opacity" to="1" duration="1"/>
+          </storyboard>
+          <storyboard event="deactivate">
+            <animation property="opacity" to="0" duration="1"/>
+          </storyboard>
+        </ninepatch>
+        <text name="label">
+          <text>{system:fullName}</text>
+          <pos>0.085 0.05</pos>
+          <size>0.89 0.82</size>
+          <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+          <fontSize>0.050</fontSize>
+          <color>ded5c6</color>
+          <alignment>left</alignment>
+          <verticalAlignment>center</verticalAlignment>
+          <storyboard event="activate">
+            <animation property="color" to="001a24" duration="1"/>
+          </storyboard>
+          <storyboard event="deactivate">
+            <animation property="color" to="ded5c6" duration="1"/>
+          </storyboard>
+        </text>
+      </itemTemplate>
+    </textlist>
+
+    <text name="systemInfo">
+      <pos>0.835 0.83</pos>
+      <origin>0.5 0.5</origin>
+      <size>0.34 0.05</size>
+      <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+      <fontSize>0.036</fontSize>
+      <color>a8c4ce</color>
+      <alignment>center</alignment>
+      <zIndex>50</zIndex>
+    </text>
+
+    <helpsystem name="help">
+      <pos>0.0625 0.925</pos>
+      <origin>0 0.5</origin>
+      <textColor>96b4be</textColor>
+      <iconColor>ffffff</iconColor>
+      <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+      <fontSize>0.034</fontSize>
+      <iconA>./art/btn-a.png</iconA>
+      <iconB>./art/btn-b.png</iconB>
+      <iconX>./art/btn-x.png</iconX>
+      <iconY>./art/btn-y.png</iconY>
+      <iconL>./art/btn-l.png</iconL>
+      <iconR>./art/btn-r.png</iconR>
+      <iconStart>./art/btn-start.png</iconStart>
+      <iconSelect>./art/btn-select.png</iconSelect>
+      <iconUpDown>./art/btn-updown.png</iconUpDown>
+      <iconLeftRight>./art/btn-leftright.png</iconLeftRight>
+      <iconUpDownLeftRight>./art/btn-all.png</iconUpDownLeftRight>
+    </helpsystem>
+  </view>
+
+  <!-- ======================= GAME LISTS ======================= -->
+  <view name="basic, detailed, video, grid">
+    <image name="background">
+      <path>./art/background-list.png</path>
+    </image>
+
+    <image name="wordmark" extra="true">
+      <path>./art/wordmark.png</path>
+      <pos>0.0625 0.04</pos>
+      <maxSize>0.22 0.045</maxSize>
+      <zIndex>50</zIndex>
+    </image>
+
+    <text name="logoText">
+      <pos>0.0625 0.10</pos>
+      <origin>0 0</origin>
+      <size>0.875 0.115</size>
+      <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+      <fontSize>0.070</fontSize>
+      <multiLine>true</multiLine>
+      <color>ded5c6</color>
+      <alignment>left</alignment>
+      <forceUppercase>true</forceUppercase>
+      <zIndex>50</zIndex>
+    </text>
+
+    <image name="logo">
+      <pos>0.0625 0.105</pos>
+      <origin>0 0</origin>
+      <maxSize>0.40 0.10</maxSize>
+      <zIndex>50</zIndex>
+    </image>
+
+    <helpsystem name="help">
+      <pos>0.0625 0.945</pos>
+      <origin>0 0.5</origin>
+      <textColor>96b4be</textColor>
+      <iconColor>ffffff</iconColor>
+      <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+      <fontSize>0.032</fontSize>
+      <iconA>./art/btn-a.png</iconA>
+      <iconB>./art/btn-b.png</iconB>
+      <iconX>./art/btn-x.png</iconX>
+      <iconY>./art/btn-y.png</iconY>
+      <iconL>./art/btn-l.png</iconL>
+      <iconR>./art/btn-r.png</iconR>
+      <iconStart>./art/btn-start.png</iconStart>
+      <iconSelect>./art/btn-select.png</iconSelect>
+      <iconUpDown>./art/btn-updown.png</iconUpDown>
+      <iconLeftRight>./art/btn-leftright.png</iconLeftRight>
+      <iconUpDownLeftRight>./art/btn-all.png</iconUpDownLeftRight>
+    </helpsystem>
+  </view>
+
+  <view name="basic">
+    <image name="diamond" extra="true">
+      <path>./art/diamond.png</path>
+      <pos>0.81 0.55</pos>
+      <origin>0.5 0.5</origin>
+      <maxSize>0.34 0.46</maxSize>
+      <zIndex>5</zIndex>
+    </image>
+
+    <textlist name="gamelist">
+      <pos>0.0625 0.235</pos>
+      <size>0.54 0.66</size>
+      <lines>7</lines>
+      <selectorColor>00000000</selectorColor>
+      <primaryColor>ded5c6</primaryColor>
+      <secondaryColor>12e4f5</secondaryColor>
+      <selectedColor>001a24</selectedColor>
+      <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+      <fontSize>0.052</fontSize>
+      <alignment>left</alignment>
+      <zIndex>20</zIndex>
+      <itemTemplate>
+        <ninepatch name="shadow">
+          <path>./art/row-shadow.png</path>
+          <cornerSize>40 40</cornerSize>
+          <pos>0.012 0.10</pos>
+          <size>1 0.82</size>
+        </ninepatch>
+        <ninepatch name="row">
+          <path>./art/row.png</path>
+          <cornerSize>40 40</cornerSize>
+          <pos>0 0.05</pos>
+          <size>1 0.82</size>
+        </ninepatch>
+        <ninepatch name="rowSelected">
+          <path>./art/row-selected.png</path>
+          <cornerSize>40 40</cornerSize>
+          <pos>0 0.05</pos>
+          <size>1 0.82</size>
+          <opacity>0</opacity>
+          <storyboard event="activate">
+            <animation property="opacity" to="1" duration="1"/>
+          </storyboard>
+          <storyboard event="deactivate">
+            <animation property="opacity" to="0" duration="1"/>
+          </storyboard>
+        </ninepatch>
+        <text name="label">
+          <text>{game:name}</text>
+          <pos>0.10 0.05</pos>
+          <size>0.86 0.82</size>
+          <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+          <fontSize>0.054</fontSize>
+          <color>ded5c6</color>
+          <alignment>left</alignment>
+          <verticalAlignment>center</verticalAlignment>
+          <storyboard event="activate">
+            <animation property="color" to="001a24" duration="1"/>
+          </storyboard>
+          <storyboard event="deactivate">
+            <animation property="color" to="ded5c6" duration="1"/>
+          </storyboard>
+        </text>
+      </itemTemplate>
+    </textlist>
+  </view>
+
+  <view name="detailed, video">
+    <textlist name="gamelist">
+      <pos>0.0625 0.235</pos>
+      <size>0.46 0.66</size>
+      <lines>7</lines>
+      <selectorColor>00000000</selectorColor>
+      <primaryColor>ded5c6</primaryColor>
+      <secondaryColor>12e4f5</secondaryColor>
+      <selectedColor>001a24</selectedColor>
+      <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+      <fontSize>0.048</fontSize>
+      <zIndex>20</zIndex>
+      <itemTemplate>
+        <ninepatch name="shadow">
+          <path>./art/row-shadow.png</path>
+          <cornerSize>40 40</cornerSize>
+          <pos>0.012 0.10</pos>
+          <size>1 0.82</size>
+        </ninepatch>
+        <ninepatch name="row">
+          <path>./art/row.png</path>
+          <cornerSize>40 40</cornerSize>
+          <pos>0 0.05</pos>
+          <size>1 0.82</size>
+        </ninepatch>
+        <ninepatch name="rowSelected">
+          <path>./art/row-selected.png</path>
+          <cornerSize>40 40</cornerSize>
+          <pos>0 0.05</pos>
+          <size>1 0.82</size>
+          <opacity>0</opacity>
+          <storyboard event="activate">
+            <animation property="opacity" to="1" duration="1"/>
+          </storyboard>
+          <storyboard event="deactivate">
+            <animation property="opacity" to="0" duration="1"/>
+          </storyboard>
+        </ninepatch>
+        <text name="label">
+          <text>{game:name}</text>
+          <pos>0.10 0.05</pos>
+          <size>0.86 0.82</size>
+          <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+          <fontSize>0.048</fontSize>
+          <color>ded5c6</color>
+          <alignment>left</alignment>
+          <verticalAlignment>center</verticalAlignment>
+          <storyboard event="activate">
+            <animation property="color" to="001a24" duration="1"/>
+          </storyboard>
+          <storyboard event="deactivate">
+            <animation property="color" to="ded5c6" duration="1"/>
+          </storyboard>
+        </text>
+      </itemTemplate>
+    </textlist>
+
+    <ninepatch name="mediaPanel" extra="true">
+      <path>./art/panel.png</path>
+      <cornerSize>40 40</cornerSize>
+      <pos>0.545 0.235</pos>
+      <size>0.40 0.40</size>
+      <zIndex>10</zIndex>
+    </ninepatch>
+
+    <image name="md_image">
+      <pos>0.745 0.435</pos>
+      <origin>0.5 0.5</origin>
+      <horizontalAlignment>center</horizontalAlignment>
+      <verticalAlignment>center</verticalAlignment>
+      <maxSize>0.37 0.37</maxSize>
+      <zIndex>12</zIndex>
+    </image>
+
+    <video name="md_video">
+      <pos>0.56 0.25</pos>
+      <origin>0 0</origin>
+      <size>0.37 0.37</size>
+      <zIndex>13</zIndex>
+    </video>
+
+    <text name="md_lbl_genre"><visible>false</visible></text>
+    <text name="md_genre"><visible>false</visible></text>
+    <text name="md_lbl_players"><visible>false</visible></text>
+    <text name="md_players"><visible>false</visible></text>
+    <text name="md_lbl_developer"><visible>false</visible></text>
+    <text name="md_developer"><visible>false</visible></text>
+    <text name="md_lbl_publisher"><visible>false</visible></text>
+    <text name="md_publisher"><visible>false</visible></text>
+    <text name="md_lbl_releasedate"><visible>false</visible></text>
+    <datetime name="md_releasedate"><visible>false</visible></datetime>
+    <text name="md_lbl_rating"><visible>false</visible></text>
+    <rating name="md_rating"><visible>false</visible></rating>
+    <text name="md_lbl_lastplayed"><visible>false</visible></text>
+    <datetime name="md_lastplayed"><visible>false</visible></datetime>
+    <text name="md_lbl_playcount"><visible>false</visible></text>
+    <text name="md_playcount"><visible>false</visible></text>
+    <text name="md_lbl_gametime"><visible>false</visible></text>
+    <text name="md_gametime"><visible>false</visible></text>
+
+    <text name="md_description">
+      <pos>0.55 0.655</pos>
+      <size>0.39 0.23</size>
+      <fontPath>./fonts/Rajdhani-Medium.ttf</fontPath>
+      <fontSize>0.032</fontSize>
+      <color>a8c4ce</color>
+      <alignment>left</alignment>
+    </text>
+  </view>
+
+  <view name="grid">
+    <imagegrid name="gamegrid">
+      <pos>0.05 0.23</pos>
+      <size>0.90 0.67</size>
+      <margin>0.012 0.016</margin>
+      <autoLayout>4 3</autoLayout>
+      <autoLayoutSelectedZoom>1.0</autoLayoutSelectedZoom>
+      <animateSelection>false</animateSelection>
+    </imagegrid>
+    <gridtile name="default">
+      <backgroundImage>./art/tile.png</backgroundImage>
+      <backgroundCornerSize>40 40</backgroundCornerSize>
+      <padding>0.04 0.05 0.04 0.05</padding>
+    </gridtile>
+    <gridtile name="selected">
+      <backgroundImage>./art/tile-selected.png</backgroundImage>
+      <backgroundCornerSize>40 40</backgroundCornerSize>
+    </gridtile>
+    <text name="gridtile">
+      <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+      <fontSize>0.034</fontSize>
+      <color>ded5c6</color>
+      <alignment>center</alignment>
+      <size>1 0.19</size>
+    </text>
+    <text name="gridtile_selected">
+      <fontPath>./fonts/Rajdhani-Bold.ttf</fontPath>
+      <color>ded5c6</color>
+    </text>
+  </view>
+
+  <!-- ======================= MENUS ======================= -->
+  <view name="menu">
+    <menuBackground name="menubg">
+      <path>./art/menu-frame.png</path>
+      <fadePath>./art/menu-fade.png</fadePath>
+      <color>ffffffff</color>
+      <cornerSize>48 48</cornerSize>
+      <scrollbarColor>12e4f5</scrollbarColor>
+    </menuBackground>
+    <menuText name="menutitle">
+      <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+      <fontSize>0.055</fontSize>
+      <color>12e4f5</color>
+    </menuText>
+    <menuText name="menutext">
+      <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+      <fontSize>0.042</fontSize>
+      <color>ded5c6</color>
+      <selectedColor>001a24</selectedColor>
+      <selectorColor>12e4f5</selectorColor>
+      <separatorColor>186e80</separatorColor>
+    </menuText>
+    <menuTextSmall name="menutextsmall">
+      <fontPath>./fonts/Rajdhani-Medium.ttf</fontPath>
+      <fontSize>0.032</fontSize>
+      <color>a8c4ce</color>
+    </menuTextSmall>
+    <menuText name="menufooter">
+      <fontPath>./fonts/Rajdhani-Medium.ttf</fontPath>
+      <fontSize>0.028</fontSize>
+      <color>a8c4ce</color>
+    </menuText>
+    <menuSwitch name="menuswitch">
+      <pathOn>./art/switch-on.png</pathOn>
+      <pathOff>./art/switch-off.png</pathOff>
+    </menuSwitch>
+    <menuSlider name="menuslider">
+      <path>./art/slider-knob.png</path>
+    </menuSlider>
+    <menuButton name="menubutton">
+      <path>./art/button.png</path>
+      <filledPath>./art/button-filled.png</filledPath>
+      <cornerSize>16 16</cornerSize>
+    </menuButton>
+    <menuTextEdit name="menutextedit">
+      <active>./art/textinput-active.png</active>
+      <inactive>./art/textinput.png</inactive>
+    </menuTextEdit>
+    <helpsystem name="help">
+      <textColor>96b4be</textColor>
+      <iconColor>ffffff</iconColor>
+      <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+      <fontSize>0.032</fontSize>
+      <iconA>./art/btn-a.png</iconA>
+      <iconB>./art/btn-b.png</iconB>
+      <iconX>./art/btn-x.png</iconX>
+      <iconY>./art/btn-y.png</iconY>
+      <iconUpDown>./art/btn-updown.png</iconUpDown>
+      <iconLeftRight>./art/btn-leftright.png</iconLeftRight>
+      <iconUpDownLeftRight>./art/btn-all.png</iconUpDownLeftRight>
+    </helpsystem>
+  </view>
+
+  <!-- ======================= CLOCK / STATUS ======================= -->
+  <view name="screen">
+    <text name="clock">
+      <pos>0.70 0.905</pos>
+      <size>0.255 0.05</size>
+      <origin>0 0</origin>
+      <fontPath>./fonts/Rajdhani-SemiBold.ttf</fontPath>
+      <fontSize>0.034</fontSize>
+      <color>96b4be</color>
+      <alignment>right</alignment>
+    </text>
+  </view>
+
+  <!-- ======================= SMALL SCREENS (640x480) ======================= -->
+  <view name="system" tinyScreen="true">
+    <image name="diamond" extra="true">
+      <pos>0.875 0.55</pos>
+      <maxSize>0.21 0.32</maxSize>
+    </image>
+    <text name="systemInfo">
+      <pos>0.875 0.80</pos>
+    </text>
+    <textlist name="textlist">
+      <size>0.72 0.665</size>
+      <itemTemplate>
+        <text name="label">
+          <fontSize>0.036</fontSize>
+        </text>
+      </itemTemplate>
+    </textlist>
+  </view>
+
+  <view name="basic, detailed, video, grid" tinyScreen="true">
+    <image name="wordmark" extra="true">
+      <pos>0.0625 0.025</pos>
+      <maxSize>0.18 0.036</maxSize>
+    </image>
+    <text name="logoText">
+      <pos>0.0625 0.075</pos>
+      <size>0.875 0.15</size>
+      <fontSize>0.058</fontSize>
+    </text>
+  </view>
+
+  <view name="grid" tinyScreen="true">
+    <text name="gridtile">
+      <fontSize>0.030</fontSize>
+    </text>
+  </view>
+</theme>
