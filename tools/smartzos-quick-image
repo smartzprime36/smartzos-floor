@@ -78,10 +78,9 @@ def git(repo, *a):
 
 def lines(repo, commit, path, skip):
     """The file's lines at that commit, without the one that starts with skip, and that one."""
-    try:
-        x = git(repo, "show", "%s:%s" % (commit, path)).decode().splitlines()
-    except subprocess.CalledProcessError:
+    if not git(repo, "ls-tree", commit, "--", path):
         return None, None
+    x = git(repo, "show", "%s:%s" % (commit, path)).decode().splitlines()
     return [l for l in x if not l.startswith(skip)], [l for l in x if l.startswith(skip)]
 
 
