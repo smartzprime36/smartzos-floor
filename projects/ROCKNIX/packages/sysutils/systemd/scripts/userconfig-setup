@@ -50,6 +50,13 @@ then
     mkdir -p /storage/.config/emulationstation/themes  >/dev/null
     ln -s /usr/share/themes/es-theme-art-book-next /storage/.config/emulationstation/themes/system-theme  >/dev/null 2>&1
 
+    ### New cards start with the SmartzOS theme. The stock one stays in the menu's theme list.
+    es_set="/storage/.config/emulationstation/es_settings.cfg"
+    if [ -f /usr/share/themes/es-theme-smartzos/theme.xml ] && [ -f "${es_set}" ] && ! grep -q '"ThemeSet"' "${es_set}"
+    then
+      sed -i 's|</config>|  <string name="ThemeSet" value="smartzos" />\n</config>|' "${es_set}"
+    fi
+
     ### Link the game controller database so it is managed with OS updates.
     tocon "Configuring controller database..."
     rm -f /storage/.config/SDL-GameControllerDB/gamecontrollerdb.txt  >/dev/null 2>&1
@@ -76,6 +83,13 @@ else
     echo "${QUIRK_DEVICE}" > /storage/.configured
     sync
   fi
+fi
+
+### Every start, so cards updated from an older version get the choice too. Their own choice of theme stays.
+if [ -f /usr/share/themes/es-theme-smartzos/theme.xml ] && [ ! -e /storage/.config/emulationstation/themes/smartzos ]
+then
+  mkdir -p /storage/.config/emulationstation/themes
+  ln -sfn /usr/share/themes/es-theme-smartzos /storage/.config/emulationstation/themes/smartzos
 fi
 
 if [ ! -e "/storage/.cache/ld.so.cache" ]

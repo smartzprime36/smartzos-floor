@@ -25,6 +25,9 @@ import tempfile
 
 PK = "projects/ROCKNIX/packages/"
 TOOLS = ("smartzos-city", "smartzos-notice")
+THEME = "es-theme-smartzos"
+THEME_DIR = PK + "ui/themes/" + THEME + "/"
+THEME_LIST = PK + "virtual/es-themes/package.mk"
 OFFSET = 32768 * 512
 # Changes that never reach the system image.
 IGNORED = ("documentation/", "bridge/", ".github/", "tools/", "README")
@@ -45,6 +48,10 @@ def target(path):
             return "etc/profile.d/" + q[10:], None
         if q.startswith("sources/"):
             return "usr/lib/smartzos/" + q[8:], 0o755 if q.startswith("sources/bin/") else 0o644
+    if path.startswith(THEME_DIR + "sources/"):
+        return "usr/share/themes/" + THEME + "/" + path[len(THEME_DIR) + 8:], 0o644
+    if path == PK + "sysutils/systemd/scripts/userconfig-setup":
+        return "usr/bin/userconfig-setup", 0o755
     r = PK + "virtual/emulators/sources/MOD_TOOLS/"
     if path.startswith(r + "offline-update/"):
         return "usr/share/misc/offline-update/" + path[len(r) + 15:], None
@@ -69,16 +76,25 @@ def git(repo, *a):
     return run("git", "-c", "safe.directory=*", "-C", repo, *a)
 
 
-def only_version(repo, old, new, path):
-    """True if one of our own package.mk files changed nothing but its version line."""
-    if path not in [PK + "tools/%s/package.mk" % t for t in TOOLS]:
-        return False
+def lines(repo, commit, path, skip):
+    """The file's lines at that commit, without the one that starts with skip, and that one."""
     try:
-        x, y = ([l for l in git(repo, "show", "%s:%s" % (c, path)).splitlines() if not l.startswith(b"PKG_VERSION=")]
-                for c in (old, new))
+        x = git(repo, "show", "%s:%s" % (commit, path)).decode().splitlines()
     except subprocess.CalledProcessError:
-        return False
-    return x == y
+        return None, None
+    return [l for l in x if not l.startswith(skip)], [l for l in x if l.startswith(skip)]
+
+
+def harmless(repo, old, new, path):
+    """True for the package.mk changes that only go with files this tool already swaps in: our own
+    version numbers, our theme's package.mk, and our theme's name in the list of themes."""
+    if path in [PK + "tools/%s/package.mk" % t for t in TOOLS] + [THEME_DIR + "package.mk"]:
+        x, y = (lines(repo, c, path, "PKG_VERSION=")[0] for c in (old, new))
+        return (x == y and x is not None) or (x is None and path == THEME_DIR + "package.mk")
+    if path == THEME_LIST:
+        (x, a), (y, b) = (lines(repo, c, path, "PKG_DEPENDS_TARGET=") for c in (old, new))
+        return x is not None and x == y and [l.replace(" " + THEME, "") for l in b] == a
+    return False
 
 
 def main():
@@ -101,7 +117,7 @@ def main():
         t = target(path)
         if t:
             put.append((status, path) + t)
-        elif not path.startswith(IGNORED) and not only_version(a.repo, old, new, path):
+        elif not path.startswith(IGNORED) and not harmless(a.repo, old, new, path):
             left.append(path)
     if left and not a.allow_missing:
         sys.exit("These changes need a full build:\n  " + "\n  ".join(left))
@@ -121,6 +137,7 @@ def main():
             if f.read().split()[0] != sha(tmp + "/SYSTEM", "md5"):
                 sys.exit("The base image's system file doesn't match its own checksum.")
         root = tmp + "/root"
+        os.umask(0o022)
         run("unsquashfs", "-no-progress", "-d", root, tmp + "/SYSTEM")
         os.remove(tmp + "/SYSTEM")
         files = []
@@ -139,8 +156,10 @@ def main():
             data = git(a.repo, "show", "%s:%s" % (new, path))
             with open(full, "wb") as f:
                 f.write(data)
-            exe = git(a.repo, "ls-tree", new, "--", path).split()[0] == b"100755"
-            os.chmod(full, mode or (0o755 if exe else 0o644))
+            kind = git(a.repo, "ls-tree", new, "--", path).split()[0]
+            if kind not in (b"100644", b"100755"):
+                sys.exit("%s isn't a plain file." % path)
+            os.chmod(full, mode or (0o755 if kind == b"100755" else 0o644))
             files.append({"path": dest, "sha256": hashlib.sha256(data).hexdigest()})
         note = {"kind": "SmartzOS TEST image", "base_image_sha256": base_sha, "base_commit": old,
                 "commit": new, "files": files, "not_included": left}
