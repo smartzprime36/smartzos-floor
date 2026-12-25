@@ -298,6 +298,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: output.logs (${{ inputs.DEVICE }}-aarch64-image)
           path: |
             output.log
