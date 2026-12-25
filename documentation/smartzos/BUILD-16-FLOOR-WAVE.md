@@ -37,16 +37,33 @@ Teammate report, confirmed from the recipe: the ffmpeg libraries are built; the 
 
 - `/usr/bin/ffmpeg` is installed.
 - Configure enables libfreetype and the drawtext filter.
+- After `--disable-encoders`, `--disable-muxers`, and `--disable-indevs`, configure also enables `--enable-indev=lavfi`, `--enable-encoder=rawvideo`, `--enable-muxer=rawvideo`, and `--enable-muxer=image2`. Those four components are required by the kit-contract render commands below.
+- The `FFMPEG_TESTING=yes` branch still adds `--enable-encoder=wrapped_avframe --enable-muxer=null` after those disable lines.
 - Sysroot order: freetype, then harfbuzz, then ffmpeg configure. FFmpeg 6.0.1 has `--enable-libfreetype` and has no `--enable-libharfbuzz`. Harfbuzz still builds after freetype because harfbuzz depends on freetype; ffmpeg itself links freetype for drawtext.
 - Keep the existing shared-library, encoder, muxer, V4L2, dav1d, and RK patch set so current library users (mpv, vlc, retroarch, and the other ffmpeg dependents) keep the same playback path.
 - Font pinned at `/usr/share/fonts/liberation/LiberationSans-Regular.ttf` (from `liberation-fonts-ttf`, pulled by `corefonts`).
-- Licence flags stay `--enable-version3` without `--enable-gpl`. Resulting licence: LGPL version 3 or later. Host configure of 6.0.1 with these flags printed `License: LGPL version 3 or later`.
+- Licence flags stay `--enable-version3` without `--enable-gpl`. Resulting licence: LGPL version 3 or later.
 
-### Kit-contract tests this build must satisfy after a full image
+### Earlier host build, and why it was not enough
 
-- `ffmpeg -hide_banner -filters` lists `drawtext`
-- `ffmpeg` can draw text with `fontfile=/usr/share/fonts/liberation/LiberationSans-Regular.ttf`
-- mpv still plays through the existing RK3326 V4L2 path
+The first host build of 6.0.1 used a default-component configure: `--prefix=/tmp/ffmpeg-out --disable-static --enable-shared --enable-version3 --disable-doc --disable-programs --enable-ffmpeg --enable-libfreetype --disable-libx264 --disable-libx265 --disable-libxvid --disable-x86asm`. That build listed `drawtext` and rendered one frame. It did not apply the recipe's `--disable-devices`, `--disable-indevs`, `--disable-encoders`, or `--disable-muxers` lists, so it could not show that lavfi, rawvideo, and image2 were off.
+
+A later host configure of 6.0.1 with the recipe component flags, zlib, and libfreetype turned `CONFIG_LAVFI_INDEV`, `CONFIG_RAWVIDEO_ENCODER`, `CONFIG_RAWVIDEO_MUXER`, and `CONFIG_IMAGE2_MUXER` on. The four kit-contract commands were then run on 64x48 synthetic inputs.
+
+### Kit-contract commands tested on the host build
+
+1. `ffmpeg -f lavfi -i color=c=<hex>:s=WxH:r=1 -filter_complex '...drawbox/drawtext...,split=2[va][vb]' -map [va] -frames:v 1 out.png -map [vb] -frames:v 1 -f rawvideo -pix_fmt bgra out.bgra`
+2. `ffmpeg -loop 1 -i base.png` with the same graph and the same two outputs
+3. `ffmpeg -ss 1.5 -i loop.mp4 -frames:v 1 -pix_fmt rgb24 out.png`
+4. `ffmpeg -i in.png -vf format=bgra -frames:v 1 -f rawvideo out.bgra`
+
+Host result: each command exited 0; each `.bgra` was exactly `W*H*4` bytes; each PNG opened and decoded to `W*H*3` rgb24 bytes.
+
+### Not verified for item (a)
+
+- target/sysroot ffmpeg on a full image
+- the same four commands on the handheld
+- mpv playback on the handheld
 
 ---
 
@@ -209,6 +226,7 @@ Proposed pass/fail limits (proposed, not measured on the handheld yet):
 - `bash -n` on changed shell
 - `python3 -m py_compile` on the selector
 - DTS compile of both Ultra X trees against kernel 6.12.79 plus the RK3326 DTS patch
-- host FFmpeg 6.0.1 configure/build with the chosen flags, `drawtext` in `-filters`, one drawtext frame
+- host FFmpeg 6.0.1 configure/build with the recipe component flags, zlib, and libfreetype
+- the four kit-contract ffmpeg commands on small synthetic inputs
 
 Anything that needs the full image or the handheld is not verified in this wave.

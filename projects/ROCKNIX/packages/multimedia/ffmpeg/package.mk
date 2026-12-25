@@ -132,6 +132,7 @@ pre_configure_target() {
 }
 
 if [ "${FFMPEG_TESTING}" = "yes" ]; then
+  # These enables stay after --disable-encoders/--disable-muxers in configure.
   PKG_FFMPEG_TESTING="--enable-encoder=wrapped_avframe --enable-muxer=null"
 else
   # Keep the ffmpeg CLI for the kit contract. ffprobe/ffplay stay off.
@@ -197,6 +198,7 @@ configure_target() {
               --enable-encoder=wmav2 \
               --enable-encoder=mjpeg \
               --enable-encoder=png \
+              --enable-encoder=rawvideo \
               ${PKG_FFMPEG_HWACCEL} \
               --disable-muxers \
               --enable-muxer=spdif \
@@ -204,11 +206,14 @@ configure_target() {
               --enable-muxer=asf \
               --enable-muxer=ipod \
               --enable-muxer=mpegts \
+              --enable-muxer=rawvideo \
+              --enable-muxer=image2 \
               --enable-demuxers \
               --enable-parsers \
               --enable-bsfs \
               --enable-protocol=http \
               --disable-indevs \
+              --enable-indev=lavfi \
               --disable-outdevs \
               --enable-filters \
               --disable-avisynth \
