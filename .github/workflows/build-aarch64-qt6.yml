@@ -91,6 +91,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: output.logs (${{ inputs.DEVICE }}-aarch64-qt6)
           path: |
             output.log
@@ -129,6 +130,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: qt6 (${{ inputs.DEVICE }})
           path: build.qt6.tar.zst
           compression-level: 0
