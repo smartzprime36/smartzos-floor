@@ -5,7 +5,7 @@
 PKG_NAME="ffmpeg"
 PKG_LICENSE="LGPLv2.1+"
 PKG_SITE="https://ffmpeg.org"
-PKG_DEPENDS_TARGET="toolchain zlib bzip2 openssl speex"
+PKG_DEPENDS_TARGET="toolchain zlib bzip2 openssl speex freetype harfbuzz"
 PKG_LONGDESC="FFmpeg is a complete, cross-platform solution to record, convert and stream audio and video."
 
 PKG_VERSION="6.0.1"
@@ -134,7 +134,8 @@ pre_configure_target() {
 if [ "${FFMPEG_TESTING}" = "yes" ]; then
   PKG_FFMPEG_TESTING="--enable-encoder=wrapped_avframe --enable-muxer=null"
 else
-  PKG_FFMPEG_TESTING="--disable-programs"
+  # Keep the ffmpeg CLI for the kit contract. ffprobe/ffplay stay off.
+  PKG_FFMPEG_TESTING="--disable-programs --enable-ffmpeg"
 fi
 
 configure_target() {
@@ -219,7 +220,7 @@ configure_target() {
               --disable-libopencore-amrwb \
               --disable-libopencv \
               --disable-libdc1394 \
-              --disable-libfreetype \
+              --enable-libfreetype \
               --disable-libgsm \
               --disable-libmp3lame \
               --disable-libopenjpeg \
