@@ -60,7 +60,7 @@ post_install() {
 
   # Issue banner
   cat <<EOF >> ${INSTALL}/etc/issue
-... Version: ${OS_VERSION} (aurknix-from-kk)
+... Version: ${OS_VERSION} (SmartzOS)
 ... Built: ${BUILD_DATE}
 
 EOF
