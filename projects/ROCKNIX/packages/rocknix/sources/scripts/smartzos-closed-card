@@ -61,7 +61,7 @@ for P in ${PARTS}
 do
   blockdev --setro "${DEV}/${P}" 2>/dev/null ||:
 done
-# The start-up screen reads this. It is only for a card with the label.
-[ "${WHY}" = "label" ] && echo "${DISK}" > "${NOTE}"
+# The start-up screen shows when this file is there.
+echo "${DISK} ${WHY}" > "${NOTE}"
 echo "Leaving card ${DISK} closed (${WHY})."
 exit 0

@@ -7,7 +7,7 @@ PKG_LICENSE="GPL-2.0-or-later"
 PKG_SITE=""
 PKG_URL=""
 PKG_DEPENDS_TARGET="toolchain systemd Python3 pygame busybox autostart smartzos-city"
-PKG_LONGDESC="Full-screen notices before the games menu: city closed, system not ready, low battery, Master card left closed."
+PKG_LONGDESC="Full-screen notices before the games menu: city closed, system not ready, low battery, card left closed."
 PKG_TOOLCHAIN="manual"
 
 # system.d and autostart are copied by scripts/install.

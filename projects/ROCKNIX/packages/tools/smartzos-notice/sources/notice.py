@@ -2,7 +2,7 @@
 """Shows one full-screen notice before the games menu starts. Reads only; writes nothing but the screen.
 
   notice.py closed SEAT.json   why the city stayed closed, taken from this boot's record
-  notice.py card               a card labelled EASYROMS is in the second slot and was left closed
+  notice.py card               a second card was left closed: labelled EASYROMS, or can't be read
   notice.py battery            low battery, only when it is at 10% or less and not charging
 
 Any button closes it early. If anything here fails, the boot carries on without a notice.
@@ -149,7 +149,7 @@ def main(argv):
                 show("low-battery", 6)
         elif argv[1:2] == ["card"]:
             if os.path.exists(CARD):
-                show("master-card", 6)
+                show("card-left-closed", 6)
         elif argv[1:2] == ["closed"] and len(argv) == 3:
             if turning_off():
                 return 0
