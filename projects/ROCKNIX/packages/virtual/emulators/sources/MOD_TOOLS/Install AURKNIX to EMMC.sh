@@ -107,6 +107,12 @@ echo "=== AURKNIX eMMC Installation Script ==="
 SRC_DISK="/dev/mmcblk1" # TF Card
 DST_DISK="/dev/mmcblk0" # eMMC
 
+# On a handheld with two card slots and no built-in storage, mmcblk0 is a card. Never write to that.
+if [ "$(cat /sys/block/mmcblk0/device/type 2>/dev/null)" != "MMC" ] || /usr/bin/smartzos-closed-card /dev/mmcblk0; then
+    echo "Error: this handheld has no built-in storage to install to. Nothing was written."
+    exit 1
+fi
+
 if [ -z "${HW_DEVICE}" ] && [ -f /etc/profile ]; then
     . /etc/profile
 fi

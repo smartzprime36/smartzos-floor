@@ -250,6 +250,13 @@ find_and_mount_games() {
       continue
     fi
 
+    # Must come before anything mounts, checks or writes to the card.
+    if [ "${STORAGE}" = "external" ] && /usr/bin/smartzos-closed-card "${DEVICE}" >/dev/null
+    then
+      log_message "Leaving ${DEVICE} closed: its card is labelled EASYROMS or can't be read."
+      continue
+    fi
+
     SIZE=$(awk -v dev="${ROOT_DEVICE}" '$4 == dev {print $3; exit}' /proc/partitions)
     if [ -z "${SIZE}" ] && [ -r "/sys/class/block/${ROOT_DEVICE}/size" ]
     then
@@ -278,6 +285,7 @@ find_and_mount_games() {
 }
 
 load_modules
+rm -f /run/smartzos-closed-card
 
 # Always remove the compatibility bind first, followed by both source paths.
 unmount_path "${ROMS_PATH}"

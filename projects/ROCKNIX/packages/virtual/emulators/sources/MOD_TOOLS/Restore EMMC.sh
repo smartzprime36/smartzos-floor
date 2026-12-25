@@ -52,6 +52,12 @@ BACKUP_DIR="/storage/roms/emmc_bak"
 BACKUP_FILE="$BACKUP_DIR/emmc_backup.img"
 EMMC_DISK="/dev/mmcblk0"
 
+# On a handheld with two card slots and no built-in storage, mmcblk0 is a card. Never write to that.
+if [ "$(cat /sys/block/mmcblk0/device/type 2>/dev/null)" != "MMC" ] || /usr/bin/smartzos-closed-card /dev/mmcblk0; then
+    log "Error: this handheld has no built-in storage to restore to. Nothing was written."
+    exit 1
+fi
+
 # 1. 检查 eMMC 磁盘是否存在
 if [ ! -b "$EMMC_DISK" ]; then
     log "Error: Could not find eMMC disk at $EMMC_DISK"

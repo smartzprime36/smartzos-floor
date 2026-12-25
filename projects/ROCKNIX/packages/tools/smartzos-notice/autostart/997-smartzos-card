@@ -1,0 +1,4 @@
+#!/bin/sh
+# Shows the Master card notice at power-on when a card was left closed. Does nothing otherwise.
+/usr/bin/python3 -B /usr/lib/smartzos/notice.py card
+exit 0

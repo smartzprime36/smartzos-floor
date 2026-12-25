@@ -4,6 +4,8 @@ After=rocknix-automount.service
 
 [Service]
 Type=oneshot
+# Skip a card that must stay closed, such as the Master in a USB reader.
+ExecCondition=/bin/sh -c '! /usr/bin/smartzos-closed-card %I'
 ExecStart=-/usr/bin/udevil --mount %I
 ExecStop=-/usr/bin/udevil --umount %I
 ExecStartPost=-/usr/lib/samba/samba-autoshare

@@ -1,0 +1,67 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 SmartzOS (https://github.com/smartzprime36/smartzos-floor)
+#
+# smartzos-closed-card /dev/DEVICE
+#
+# Says whether the card holding DEVICE must stay closed. Exit 0: leave it closed. Exit 1: fine to open.
+# A card stays closed when any partition on it is labelled EASYROMS, or when a label can't be read.
+# Only the labels are read, nothing is mounted. A closed card is also set read-only in the kernel
+# until it is taken out or the handheld restarts, so a later mistake can't write to it either.
+
+CLOSED_LABEL="EASYROMS"
+SYS=${SMARTZOS_TEST_SYS:-/sys}
+DEV=${SMARTZOS_TEST_DEV:-/dev}
+NOTE=${SMARTZOS_TEST_NOTE:-/run/smartzos-closed-card}
+
+NAME=${1##*/}
+case "${NAME}" in
+  mmcblk*p[0-9]*|nvme*p[0-9]*) DISK=${NAME%p*} ;;
+  sd*[0-9]) DISK=${NAME%%[0-9]*} ;;
+  *) DISK=${NAME} ;;
+esac
+[ -n "${DISK}" ] && [ -d "${SYS}/class/block/${DISK}" ] || exit 0
+
+# Never close the card this system runs from.
+RUNNING=$(awk '$2 == "/flash" {print $1; exit}' "${SMARTZOS_TEST_MOUNTS:-/proc/mounts}")
+case "${RUNNING##*/}" in
+  "${DISK}"|"${DISK}"p[0-9]*|"${DISK}"[0-9]*) exit 1 ;;
+esac
+
+PARTS="${DISK}"
+for P in "${SYS}/class/block/${DISK}/${DISK}"*
+do
+  [ -e "${P}/partition" ] && PARTS+=" ${P##*/}"
+done
+
+WHY=""
+for P in ${PARTS}
+do
+  # blkid gives the same answer for "no label" and "can't read it", so try a read first.
+  if ! head -c 4096 "${DEV}/${P}" >/dev/null 2>&1
+  then
+    WHY="unreadable"
+    continue
+  fi
+  LABEL=$(blkid -p -s LABEL -o value "${DEV}/${P}" 2>/dev/null)
+  CODE=$?
+  if [ "${LABEL^^}" = "${CLOSED_LABEL}" ]
+  then
+    WHY="label"
+    break
+  elif [ "${CODE}" -ne 0 ] && [ "${CODE}" -ne 2 ]
+  then
+    # 2 means there is nothing on it to name. Anything else is a doubt.
+    WHY="unreadable"
+  fi
+done
+[ -n "${WHY}" ] || exit 1
+
+for P in ${PARTS}
+do
+  blockdev --setro "${DEV}/${P}" 2>/dev/null ||:
+done
+# The start-up screen reads this. It is only for a card with the label.
+[ "${WHY}" = "label" ] && echo "${DISK}" > "${NOTE}"
+echo "Leaving card ${DISK} closed (${WHY})."
+exit 0
