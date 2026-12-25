@@ -15,6 +15,16 @@ if [ -e /storage/.please_resize_me ] ; then
 
   hidecursor
 
+  # Splash may still cover the panel. Write the kit-contract line to tty0
+  # and console so the wait is visible even if service stdout is not.
+  RESIZE_BANNER="RESIZING STORAGE — DO NOT POWER OFF"
+  for _tty in /dev/tty0 /dev/console; do
+    if [ -w "${_tty}" ]; then
+      printf '\n%s\n' "${RESIZE_BANNER}" >"${_tty}" 2>/dev/null || true
+    fi
+  done
+  echo "${RESIZE_BANNER}"
+
   mount -o remount,rw /flash
   LOG=/flash/fs-resize.log
   date -Iseconds >>$LOG
@@ -79,7 +89,13 @@ if [ -e /storage/.please_resize_me ] ; then
     echo "PARTITION RESIZING IN PROGRESS"
     echo ""
     echo "Please do not reboot or turn off your @DISTRONAME@ device!"
+    echo "${RESIZE_BANNER}"
     echo ""
+    for _tty in /dev/tty0 /dev/console; do
+      if [ -w "${_tty}" ]; then
+        printf '%s\n' "${RESIZE_BANNER}" >"${_tty}" 2>/dev/null || true
+      fi
+    done
 
     if [ -n "$TARGET_SIZE" ]; then
       StartProgressLog spinner "Resizing storage partition to $TARGET_SIZE...   " "parted -s -f -m $DISK resizepart $PARTNUM ${TARGET_SIZE} >>$LOG 2>&1"
