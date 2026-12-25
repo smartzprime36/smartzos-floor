@@ -124,6 +124,8 @@ makeinstall_target() {
       ln -sf dthelper ${INSTALL}/usr/bin/dtname
       ln -sf dthelper ${INSTALL}/usr/bin/dtsoc
     cp ${PKG_DIR}/scripts/lsb_release ${INSTALL}/usr/bin/
+    cp ${PKG_DIR}/scripts/sudo ${INSTALL}/usr/bin/sudo
+    chmod 0755 ${INSTALL}/usr/bin/sudo
     cp ${PKG_DIR}/scripts/pastebinit ${INSTALL}/usr/bin/
     ln -sf pastebinit ${INSTALL}/usr/bin/paste
 

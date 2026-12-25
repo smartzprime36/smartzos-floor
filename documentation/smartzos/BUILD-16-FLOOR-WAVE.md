@@ -220,6 +220,39 @@ Proposed pass/fail limits (proposed, not measured on the handheld yet):
 
 ---
 
+## (f) Root-only `sudo` for the kit contract
+
+### What Build #15 installs
+
+RK3326 builds `PROJECT=ROCKNIX`. Package lookup prefers a project package over the global package, and `projects/ROCKNIX/devices/RK3326/packages` has no busybox override. The recipe that builds is `projects/ROCKNIX/packages/sysutils/busybox/package.mk` (busybox 1.36.1).
+
+That recipe's `makeinstall_target` does not install `/usr/bin/sudo`. The global recipe `packages/sysutils/busybox/package.mk` copies `packages/sysutils/busybox/scripts/sudo`, a stub that prints that sudo is not supported and exits 1. That global recipe is not selected for this image, so a change only in the global stub does not reach the card.
+
+No other package recipe in this tree copies a file to `/usr/bin/sudo`. The ROCKNIX busybox target config has no sudo applet. Interactive shells that source `/etc/profile.d/098-busybox` still define `alias sudo=''`. A non-interactive launcher that looks up `sudo` on `PATH` does not expand that alias.
+
+Existing image-side mentions of sudo are comments. Nothing in this repository calls the missing binary and depends on exit 1. The host CI script `.github/scripts/prepare-s905-zh-cn-img.sh` uses the build host's sudo and is outside the image.
+
+### Required result
+
+- Install `projects/ROCKNIX/packages/sysutils/busybox/scripts/sudo` to `/usr/bin/sudo` with mode 0755. The file is not setuid.
+- Leave `packages/sysutils/busybox` unchanged.
+- When the effective user is root, `sudo -n <command> [args...]` runs the command with arguments unchanged and returns its exit code.
+- Accept `-n` and `--`. Refuse every other option with a message and a nonzero exit. With no command, exit nonzero.
+- If the effective user is not root, print an error and exit 1. Never raise privileges.
+- Use `exec` so a background PID, signals, and `pgrep -f` see the command itself.
+- Preserve arguments that contain spaces, quotes, empty strings, and glob characters.
+- POSIX `sh`.
+
+The kit contract starts a controller-input program with `sudo -n` and stops it with `sudo -n pkill`. Those files are hash-pinned, so the floor supplies this `sudo`.
+
+### Not verified for item (f)
+
+- `/usr/bin/sudo` on a full image
+- the kit-contract launcher on the handheld
+- interactive shells that still alias `sudo` to an empty command
+
+---
+
 ## Verification without the full image
 
 - package metadata readable
@@ -228,5 +261,7 @@ Proposed pass/fail limits (proposed, not measured on the handheld yet):
 - DTS compile of both Ultra X trees against kernel 6.12.79 plus the RK3326 DTS patch
 - host FFmpeg 6.0.1 configure/build with the recipe component flags, zlib, and libfreetype
 - the four kit-contract ffmpeg commands on small synthetic inputs
+- host tests of the root-only sudo script with busybox sh, run by script path
+- the ROCKNIX busybox `makeinstall_target` step, checking that `/usr/bin/sudo` appears in the package install tree with mode 0755 and without the setuid bit
 
 Anything that needs the full image or the handheld is not verified in this wave.
