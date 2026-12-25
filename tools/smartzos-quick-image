@@ -2,6 +2,7 @@
 """Make a TEST image in minutes by putting small committed changes on a finished build.
 
 usage: sudo smartzos-quick-image --base BUILT.img[.gz] --from BASE_COMMIT --to NEW_COMMIT --out NEW.img
+       [--preset r36ultrax]
 
 A full build takes about nine hours. This takes a finished image, swaps in the files that changed
 between the commit it was built from and the new commit, and packs it again.
@@ -52,11 +53,17 @@ def target(path):
         return "usr/share/themes/" + THEME + "/" + path[len(THEME_DIR) + 8:], 0o644
     if path == PK + "sysutils/systemd/scripts/userconfig-setup":
         return "usr/bin/userconfig-setup", 0o755
+    if os.path.dirname(path) == PK + "rocknix/sources/scripts":
+        return "usr/bin/" + os.path.basename(path), 0o755
+    if path == PK + "sysutils/udevil/system.d/udevil-mount@.service":
+        return "usr/lib/systemd/system/udevil-mount@.service", None
+    if path == PK + "sysutils/autostart/sources/firstboot/update.sh":
+        return "usr/lib/autostart/firstboot/update.sh", 0o755
     r = PK + "virtual/emulators/sources/MOD_TOOLS/"
     if path.startswith(r + "offline-update/"):
         return "usr/share/misc/offline-update/" + path[len(r) + 15:], None
-    if path == r + "Offline Upgrade.sh":
-        return "usr/config/modules/MOD_TOOLS/Offline Upgrade.sh", 0o755
+    if path in [r + n + ".sh" for n in ("Offline Upgrade", "Install AURKNIX to EMMC", "Restore EMMC")]:
+        return "usr/config/modules/MOD_TOOLS/" + os.path.basename(path), 0o755
     return None
 
 
@@ -104,6 +111,7 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--repo", default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     p.add_argument("--allow-missing", action="store_true")
+    p.add_argument("--preset", help="board start file to use, such as r36ultrax, so nobody has to pick it on the card")
     a = p.parse_args()
     if os.geteuid():
         sys.exit("Run it with sudo, so file owners inside the image stay right.")
@@ -170,6 +178,14 @@ def main():
             f.write("%s  target/SYSTEM\n" % sha(tmp + "/SYSTEM", "md5"))
         run("mdel", "-i", fat, "::/SYSTEM", "::/SYSTEM.md5")
         run("mcopy", "-i", fat, tmp + "/SYSTEM", tmp + "/SYSTEM.md5", "::/")
+        if a.preset:
+            preset = run("mtype", "-i", fat, "::/extlinux/extlinux.conf." + a.preset)
+            with open(tmp + "/preset", "wb") as f:
+                f.write(preset)
+            run("mcopy", "-o", "-i", fat, tmp + "/preset", "::/extlinux/extlinux.conf")
+            if run("mtype", "-i", fat, "::/extlinux/extlinux.conf") != preset:
+                sys.exit("The start file didn't read back the same.")
+            note["preset"] = a.preset
         # Read it back from the finished image, not from the working files.
         run("mcopy", "-n", "-i", fat, "::/SYSTEM", tmp + "/back")
         if sha(tmp + "/back") != sha(tmp + "/SYSTEM"):
