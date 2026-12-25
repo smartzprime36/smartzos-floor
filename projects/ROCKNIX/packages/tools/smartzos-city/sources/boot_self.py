@@ -3,9 +3,11 @@
 
 usage: boot_self.py SEAT.json     exit 0 = city may start, 1 = city stays closed
 
-It also keeps the mark of the last start (city_mark.py). If the start before never got the city
-on screen, the city stays closed and the games menu opens, until the kit is updated or an empty
-file smartzos-city-retry is put on the BOOT partition.
+It also keeps the mark of the last start (city_mark.py). The city may try on up to 3 boots in a
+row. After 3 starts in a row that never got the city on screen, the city stays closed and the
+games menu opens, until the kit is updated or an empty file smartzos-city-retry is put on the
+BOOT partition (which gives a fresh set of 3). A start that gets on screen, or a new kit, resets
+the count. A shutdown or reboot during the start does not count; a freeze or power cut does.
 
 SEAT.json is written by the installer:
   {"image_sha256": ..., "floor": ..., "kit_root": ..., "manifest": ..., "manifest_sha256": ...,
@@ -111,16 +113,20 @@ def main(argv):
     mark, kit, flash = cm.path_for(seat), seat["manifest_sha256"], os.environ.get("SMARTZOS_FLASH", "/flash")
     prev = cm.read(mark)
     held = None
+    fails = 0  # failed starts in a row before this one
     if prev == "unreadable":
         held = "the record of the last city start could not be read"
-    elif prev and prev.get("state") in cm.BLOCKING and prev.get("kit") == kit and prev.get("boot_id") != cm.boot_id():
-        held = prev.get("reason") or "the last city start did not reach the screen"
-        if prev.get("state") == "starting":
-            held = "the last city start never got the city on screen (it froze, or the power was cut)"
+    elif isinstance(prev, dict) and prev.get("kit") == kit:
+        if prev.get("boot_id") == cm.boot_id():
+            fails = cm.stored_fails(prev) or 0  # a restart within the same boot: keep the count, never hold
+        else:
+            fails = cm.failures_before(prev)
+            if fails >= cm.TRIES:
+                held = "the city tried %d times in a row and did not get on screen" % cm.TRIES
     if held and prev != "unreadable" and cm.retry_asked(flash, prev):
-        held = None
+        held, fails = None, 0
     elif held and prev == "unreadable" and cm.retry_stamp(flash):
-        held = None
+        held, fails = None, 0
     if held:
         try:
             fs.act(d, "self", "fail", {"problem": "held closed: " + held})
@@ -140,11 +146,13 @@ def main(argv):
         if state == "stopping":
             cm.write(mark, "stopped", kit, "the self-check was stopped by a shutdown or reboot")
         else:
-            cm.write(mark, "failed", kit, "the self-check got stuck and was stopped")
+            cm.write(mark, "failed", kit, "the self-check got stuck and was stopped",
+                     fails=cm.fails_after_failure(mark))
         os._exit(1)
     signal.signal(signal.SIGTERM, on_term)
     # Flushed to the card before anything else runs, so a freeze or power cut leaves a trace.
-    cm.write(mark, "starting", kit, "the city start began", cm.retry_stamp(flash))
+    # The count of failed starts goes down with it, before anything else runs.
+    cm.write(mark, "starting", kit, "the city start began", cm.retry_stamp(flash), fails)
     try:
         problem = self_check(seat)
     except (OSError, ValueError, KeyError, TypeError) as e:
