@@ -68,6 +68,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: output.logs (${{ inputs.DEVICE }}-arm)
           path: |
             output.log
@@ -112,6 +113,7 @@ jobs:
           tar --zstd -cf build.arm.tar.zst --files-from=filelist.txt
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: arm (${{ inputs.DEVICE }})
           path: build.arm.tar.zst
           compression-level: 0
