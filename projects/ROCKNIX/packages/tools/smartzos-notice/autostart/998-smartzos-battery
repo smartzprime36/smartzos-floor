@@ -1,0 +1,4 @@
+#!/bin/sh
+# Shows the low battery notice at power-on, before the city or the menu. Does nothing if the battery is fine.
+/usr/bin/python3 -B /usr/lib/smartzos/notice.py battery
+exit 0
