@@ -5,7 +5,7 @@
 PKG_NAME="ffmpeg"
 PKG_LICENSE="LGPLv2.1+"
 PKG_SITE="https://ffmpeg.org"
-PKG_DEPENDS_TARGET="toolchain zlib bzip2 openssl speex"
+PKG_DEPENDS_TARGET="toolchain zlib bzip2 openssl speex freetype harfbuzz"
 PKG_LONGDESC="FFmpeg is a complete, cross-platform solution to record, convert and stream audio and video."
 
 PKG_VERSION="6.0.1"
@@ -132,9 +132,11 @@ pre_configure_target() {
 }
 
 if [ "${FFMPEG_TESTING}" = "yes" ]; then
+  # These enables stay after --disable-encoders/--disable-muxers in configure.
   PKG_FFMPEG_TESTING="--enable-encoder=wrapped_avframe --enable-muxer=null"
 else
-  PKG_FFMPEG_TESTING="--disable-programs"
+  # Keep the ffmpeg CLI for the kit contract. ffprobe/ffplay stay off.
+  PKG_FFMPEG_TESTING="--disable-programs --enable-ffmpeg"
 fi
 
 configure_target() {
@@ -196,6 +198,7 @@ configure_target() {
               --enable-encoder=wmav2 \
               --enable-encoder=mjpeg \
               --enable-encoder=png \
+              --enable-encoder=rawvideo \
               ${PKG_FFMPEG_HWACCEL} \
               --disable-muxers \
               --enable-muxer=spdif \
@@ -203,11 +206,14 @@ configure_target() {
               --enable-muxer=asf \
               --enable-muxer=ipod \
               --enable-muxer=mpegts \
+              --enable-muxer=rawvideo \
+              --enable-muxer=image2 \
               --enable-demuxers \
               --enable-parsers \
               --enable-bsfs \
               --enable-protocol=http \
               --disable-indevs \
+              --enable-indev=lavfi \
               --disable-outdevs \
               --enable-filters \
               --disable-avisynth \
@@ -219,7 +225,7 @@ configure_target() {
               --disable-libopencore-amrwb \
               --disable-libopencv \
               --disable-libdc1394 \
-              --disable-libfreetype \
+              --enable-libfreetype \
               --disable-libgsm \
               --disable-libmp3lame \
               --disable-libopenjpeg \

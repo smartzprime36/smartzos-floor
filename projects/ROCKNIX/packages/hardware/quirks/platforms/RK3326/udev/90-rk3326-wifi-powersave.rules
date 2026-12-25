@@ -1,0 +1,2 @@
+# Installed only on RK3326. RK915 power-save is controlled through nl80211/iw.
+ACTION=="add|change", SUBSYSTEM=="net", KERNEL=="wlan*", RUN+="/usr/lib/autostart/quirks/platforms/RK3326/bin/wifi-powersave-off %k"

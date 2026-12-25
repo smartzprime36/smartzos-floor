@@ -33,6 +33,15 @@ post_install() {
   if [ "${DEVICE}" = "RK3326" -o "${DEVICE}" = "RK3566" -o "${DEVICE}" = "RK356X" ]; then
     enable_service volume-fixup.service
   fi
+  if [ "${DEVICE}" = "RK3326" ]; then
+    mkdir -p ${INSTALL}/usr/lib/udev/rules.d
+    cp ${PKG_DIR}/platforms/RK3326/udev/90-rk3326-wifi-powersave.rules \
+      ${INSTALL}/usr/lib/udev/rules.d/
+    mkdir -p ${INSTALL}/usr/lib/systemd/system
+    cp ${PKG_DIR}/platforms/RK3326/system.d/rk3326-wifi-powersave.service \
+      ${INSTALL}/usr/lib/systemd/system/
+    enable_service rk3326-wifi-powersave.service
+  fi
   if [ "${DEVICE}" = "RK3566" ]; then
     enable_service rgb20sx-mono-audio.service
   fi

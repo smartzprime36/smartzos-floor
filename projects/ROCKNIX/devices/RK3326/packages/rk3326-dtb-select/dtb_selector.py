@@ -196,7 +196,7 @@ ALL_DEVICES: Dict[str, DtbEntry] = {
     # UDT
     "UDT R36 Ultra": DtbEntry("rk3326-gameconsole-r36ultra.dtb", 101),
     "UDT R36 Ultra v2": DtbEntry("rk3326-gameconsole-r36ultra-v2.dtb", 101),
-    "UDT R36 Ultra X": DtbEntry("rk3326-gameconsole-r36ultrax.dtb", 101),
+    "UDT R36 Ultra X": DtbEntry("rk3326-smartzos-r36ultrax.dtb", 101),
 
     # K36系列
     "K36 原始版本": DtbEntry("rk3326-gameconsole-k36.dtb", 202),

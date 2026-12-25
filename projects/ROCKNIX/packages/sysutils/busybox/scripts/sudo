@@ -1,0 +1,35 @@
+#!/bin/sh
+
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Root-only command runner. This script never raises privileges and is not setuid.
+
+if [ "$(id -u)" -ne 0 ]; then
+  echo "sudo: must be run as root" >&2
+  exit 1
+fi
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -n)
+      shift
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -*)
+      echo "sudo: unsupported option: $1" >&2
+      exit 1
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
+
+if [ $# -eq 0 ]; then
+  echo "sudo: no command specified" >&2
+  exit 1
+fi
+
+exec "$@"

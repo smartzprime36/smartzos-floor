@@ -1,0 +1,13 @@
+[Unit]
+Description=RK3326 disable WiFi power-save
+After=iwd.service
+Wants=iwd.service
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/autostart/quirks/platforms/RK3326/bin/wifi-powersave-off --watch
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
