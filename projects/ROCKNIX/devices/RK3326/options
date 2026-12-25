@@ -72,7 +72,7 @@
     FIRMWARE="esp8089-firmware"
   
   # Additional packages to install
-    ADDITIONAL_PACKAGES="device-switch libmali generic-dsi rk3326-dtb-select pygame tor git"
+    ADDITIONAL_PACKAGES="device-switch libmali generic-dsi rk3326-dtb-select pygame tor git evsieve smartzos-city smartzos-notice"
     ADDITIONAL_PACKAGES_32BIT="libmali"
 
   # Debug tty path
