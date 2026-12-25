@@ -42,8 +42,10 @@ def main():
         os.set_inheritable(mpvs.fileno(), True)
         args.insert(0, "--input-ipc-client=fd://%d" % mpvs.fileno())
     # Lets the floor ask mpv from outside whether its video output is configured and still moving.
+    # Not for the sound-only tone player (--no-video): it would take the socket over from the
+    # picture's player, and a healthy city would look as if it never got on screen.
     ipc = os.environ.get("SMARTZOS_MPV_SOCK", "/run/smartzos-city-mpv.sock")
-    if fifo and not any(a.startswith("--input-ipc-server=") for a in args):
+    if fifo and "--no-video" not in args and not any(a.startswith("--input-ipc-server=") for a in args):
         args.insert(0, "--input-ipc-server=" + ipc)
     os.execv(REAL, ["mpv"] + args)
 
