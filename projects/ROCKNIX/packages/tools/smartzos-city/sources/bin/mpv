@@ -41,6 +41,10 @@ def main():
         ours.close()
         os.set_inheritable(mpvs.fileno(), True)
         args.insert(0, "--input-ipc-client=fd://%d" % mpvs.fileno())
+    # Lets the floor ask mpv from outside whether its video output is configured and still moving.
+    ipc = os.environ.get("SMARTZOS_MPV_SOCK", "/run/smartzos-city-mpv.sock")
+    if fifo and not any(a.startswith("--input-ipc-server=") for a in args):
+        args.insert(0, "--input-ipc-server=" + ipc)
     os.execv(REAL, ["mpv"] + args)
 
 

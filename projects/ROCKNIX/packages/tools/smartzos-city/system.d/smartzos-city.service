@@ -15,7 +15,8 @@ Environment=PATH=/usr/lib/smartzos/bin:/usr/bin:/usr/sbin:/bin:/sbin
 Environment=MC_FONT_DIR=/roms/ports/movingcity/fonts
 Environment=FONTCONFIG_FILE=/usr/lib/smartzos/fonts.conf
 WorkingDirectory=/storage
-ExecStart=/bin/bash /roms/ports/MovingCity.sh
+# Starts the city and watches its player from outside (city_run.py).
+ExecStart=/usr/bin/python3 -B /usr/lib/smartzos/city_run.py /storage/smartzos/seat.json
 TimeoutStartSec=infinity
 TimeoutStopSec=20
 KillMode=control-group

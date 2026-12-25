@@ -3,6 +3,10 @@
 
 usage: boot_self.py SEAT.json     exit 0 = city may start, 1 = city stays closed
 
+It also keeps the mark of the last start (city_mark.py). If the start before never got the city
+on screen, the city stays closed and the games menu opens, until the kit is updated or an empty
+file smartzos-city-retry is put on the BOOT partition.
+
 SEAT.json is written by the installer:
   {"image_sha256": ..., "floor": ..., "kit_root": ..., "manifest": ..., "manifest_sha256": ...,
    "record_dir": ..., "need_files": [...], "need_programs": [...], "pad_name": ...}
@@ -14,6 +18,10 @@ import os
 import shutil
 import sys
 
+import signal
+import subprocess
+
+import city_mark as cm
 import first_stone as fs
 
 SYS = os.environ.get("SMARTZOS_TEST_SYS", "/sys")
@@ -100,6 +108,43 @@ def main(argv):
     except (IndexError, OSError, ValueError, KeyError, TypeError, fs.Refused) as e:
         print("The city is closed: the boot record could not begin (%s)." % e, file=sys.stderr)
         return 1
+    mark, kit, flash = cm.path_for(seat), seat["manifest_sha256"], os.environ.get("SMARTZOS_FLASH", "/flash")
+    prev = cm.read(mark)
+    held = None
+    if prev == "unreadable":
+        held = "the record of the last city start could not be read"
+    elif prev and prev.get("state") in cm.BLOCKING and prev.get("kit") == kit and prev.get("boot_id") != cm.boot_id():
+        held = prev.get("reason") or "the last city start did not reach the screen"
+        if prev.get("state") == "starting":
+            held = "the last city start never got the city on screen (it froze, or the power was cut)"
+    if held and prev != "unreadable" and cm.retry_asked(flash, mark):
+        held = None
+    elif held and prev == "unreadable" and os.path.exists(os.path.join(flash, "smartzos-city-retry")): 
+        held = None
+    if held:
+        try:
+            fs.act(d, "self", "fail", {"problem": "held closed: " + held})
+        except (OSError, KeyError, fs.Refused):
+            pass
+        print("The city stays closed: %s. Your games still work. To try the city again, update the city kit, "
+              "or put an empty file named smartzos-city-retry on the BOOT partition." % held, file=sys.stderr)
+        return 1
+
+    def on_term(sig, frame):
+        # systemd stops this check at its time limit, and also at shutdown or reboot.
+        try:
+            state = subprocess.run(["systemctl", "is-system-running"], capture_output=True, text=True,
+                                   timeout=3).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            state = ""
+        if state == "stopping":
+            cm.write(mark, "stopped", kit, "the self-check was stopped by a shutdown or reboot")
+        else:
+            cm.write(mark, "failed", kit, "the self-check got stuck and was stopped")
+        os._exit(1)
+    signal.signal(signal.SIGTERM, on_term)
+    # Flushed to the card before anything else runs, so a freeze or power cut leaves a trace.
+    cm.write(mark, "starting", kit, "the city start began")
     try:
         problem = self_check(seat)
     except (OSError, ValueError, KeyError, TypeError) as e:
@@ -107,6 +152,7 @@ def main(argv):
     try:
         if problem:
             fs.act(d, "self", "fail", {"problem": problem})
+            cm.write(mark, "closed", kit, "the self-check failed: %s" % problem)
             print("The city is closed: %s. Your games still work. Reinstall the city kit to fix it." % problem,
                   file=sys.stderr)
             return 1
@@ -118,9 +164,11 @@ def main(argv):
         # Nothing on this floor answers as the local mind yet, so this is absent, never "ok".
         fs.act(d, "thoughts", "absent", {"mind": "not asked"})
         if s == "fail":
+            cm.write(mark, "closed", kit, "the self-check found no screen or no pad")
             print("The city is closed: screen %(screen)s, pad %(pad)s. Your games still work." % facts, file=sys.stderr)
             return 1
     except (OSError, KeyError, fs.Refused) as e:
+        cm.write(mark, "closed", kit, "the boot record could not be written")
         print("The city is closed: the boot record could not be written (%s)." % e, file=sys.stderr)
         return 1
     return 0
