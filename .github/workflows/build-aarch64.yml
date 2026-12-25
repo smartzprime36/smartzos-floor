@@ -97,6 +97,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: output.logs-${{ inputs.DEVICE }}-aarch64
           path: |
             output.log
@@ -107,6 +108,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: AURKNIX-base-image-${{ inputs.DEVICE }}-${{ env.DATE }}
           path: |
             target/AURKNIX-*.img.gz
@@ -132,6 +134,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: output.logs-${{ inputs.DEVICE }}-modules
           path: |
             output.log
@@ -175,11 +178,13 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: aarch64 (${{ inputs.DEVICE }})
           path: build.aarch64.tar
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 1
           name: aarch64 build (${{ inputs.DEVICE }})
           path: build.build.aarch64.tar
           if-no-files-found: error
