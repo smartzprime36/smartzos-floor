@@ -65,7 +65,7 @@
 	
 	battery: battery {
 		compatible = "simple-battery";
-		charge-full-design-microamp-hours = <3000000>;
+		charge-full-design-microamp-hours = <3587000>;
 		charge-term-current-microamp = <200000>;
 		constant-charge-current-max-microamp = <1500000>;
 		constant-charge-voltage-max-microvolt = <4200000>;
